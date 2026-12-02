@@ -20,7 +20,7 @@ export const branches: Branch[] = [
   { name: 'エネルギー', fruits: [{ name: '太陽電池', article: '' }, { name: '核融合', article: '' }] },
   { name: '原子力', fruits: [{ name: '粒子加速器', article: '' }] },
   { name: '新素材', fruits: [{ name: 'グラフェン', article: '' }, { name: 'カーボンナノチューブ', article: '' }] },
-  { name: '半導体', fruits: [{ name: 'ウェハ', article: '' }, { name: 'プラズマ', article: '' }, { name: 'スパッタ成膜', article: '' }] },
+  { name: '半導体', fruits: [{ name: 'ウェハ', article: '' }, { name: 'プラズマ', article: '2026-12-02-plasma' }, { name: 'スパッタ成膜', article: '' }] },
   { name: '電子材料', fruits: [{ name: 'パソコン', article: '' }, { name: 'ディスプレイ', article: '' }] },
   { name: '金属', fruits: [{ name: '加工技術', article: '' }, { name: '真空熱処理', article: '' }] },
   { name: 'セラミックス', fruits: [{ name: '真空焼結', article: '' }] },
