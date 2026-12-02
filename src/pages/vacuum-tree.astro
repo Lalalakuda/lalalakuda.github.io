@@ -1,0 +1,332 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { branches } from '../data/vacuumTree';
+import { url } from '../utils';
+
+// ---- 木の形を計算する ----
+const W = 1000;
+const H = 820;
+const cx = W / 2;
+const trunkTop = 520; // 幹の上端
+const trunkBottom = 800;
+const n = branches.length;
+
+const layout = branches.map((branch, i) => {
+  // 左（-170°）から右（-10°）まで扇形に広げる
+  const t = n === 1 ? 0.5 : i / (n - 1);
+  const ang = ((-170 + 160 * t) * Math.PI) / 180;
+  const far = i % 2 === 0; // 交互に長さを変えて、ラベルが重ならないようにする
+  const rx = far ? 420 : 290;
+  const ry = far ? 390 : 270;
+  const start = { x: cx + (t - 0.5) * 70, y: trunkTop + 6 };
+  const end = { x: cx + rx * Math.cos(ang), y: trunkTop + ry * Math.sin(ang) };
+  // まず上に伸びてから外へ曲がる、しなった枝にする
+  const c1 = { x: start.x + (end.x - start.x) * 0.05, y: start.y - (start.y - end.y) * 0.55 };
+  const c2 = { x: start.x + (end.x - start.x) * 0.55, y: end.y + 70 };
+  const pill = branch.name.length * 17 + 30;
+  // 木の実は枝先のまわりに扇形に並べ、名前は外側に向けて置く
+  const fruits = branch.fruits.map((fruit, j) => {
+    const m = branch.fruits.length;
+    const a = ang + (j - (m - 1) / 2) * 0.62;
+    const x = end.x + 64 * Math.cos(a);
+    const y = end.y + 64 * Math.sin(a);
+    const c = Math.cos(a);
+    const label =
+      c < -0.35
+        ? { x: x - 18, y: y + 5, anchor: 'end' }
+        : c > 0.35
+          ? { x: x + 18, y: y + 5, anchor: 'start' }
+          : { x, y: y - 20, anchor: 'middle' };
+    return { ...fruit, x, y, label };
+  });
+  return { ...branch, start, end, c1, c2, fruits, pill };
+});
+
+const href = (slug: string) => url(`/blog/${slug}/`);
+const total = branches.reduce((s, b) => s + b.fruits.length, 0);
+const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).length, 0);
+---
+
+<BaseLayout title="真空技術の木" description="さまざまな産業を支える真空技術を、1本の木にまとめました。木の実をクリックすると、その技術の記事が読めます。">
+  <div class="tree-page">
+    <h1>真空技術の木</h1>
+    <p class="lead">
+      半導体から食品、宇宙まで。目に見えないところで、たくさんの産業を「真空技術」が支えています。<br />
+      木の実をクリックすると、その技術についてまとめた記事が読めます。
+    </p>
+    <p class="status">記事あり {written} ／ 全 {total} 個の木の実</p>
+
+    <figure class="tree">
+      <svg viewBox={`-90 0 ${W + 180} ${H}`} role="img" aria-labelledby="tree-title">
+        <title id="tree-title">真空技術を幹に、12の産業へ枝分かれし、その先にさまざまな技術が実っている木の図</title>
+
+        <!-- 葉っぱのかたまり -->
+        <g class="canopy" aria-hidden="true">
+          <ellipse cx={cx} cy="330" rx="470" ry="300"></ellipse>
+          <ellipse cx={cx - 260} cy="420" rx="230" ry="180"></ellipse>
+          <ellipse cx={cx + 260} cy="420" rx="230" ry="180"></ellipse>
+          <ellipse cx={cx} cy="160" rx="300" ry="150"></ellipse>
+        </g>
+
+        <!-- 枝 -->
+        <g class="branches" aria-hidden="true">
+          {
+            layout.map((b) => (
+              <path d={`M${b.start.x} ${b.start.y} C${b.c1.x} ${b.c1.y} ${b.c2.x} ${b.c2.y} ${b.end.x} ${b.end.y}`} />
+            ))
+          }
+        </g>
+
+        <!-- 幹 -->
+        <path
+          class="trunk"
+          aria-hidden="true"
+          d={`M${cx - 70} ${trunkBottom} C${cx - 40} 700 ${cx - 46} 600 ${cx - 40} ${trunkTop} L${cx + 40} ${trunkTop} C${cx + 46} 600 ${cx + 40} 700 ${cx + 70} ${trunkBottom} Z`}
+        ></path>
+        <text class="trunk-label" x={cx} y="630" text-anchor="middle">
+          {[...'真空技術'].map((ch, k) => (
+            <tspan x={cx} dy={k === 0 ? 0 : 40}>
+              {ch}
+            </tspan>
+          ))}
+        </text>
+
+        <!-- 木の実の柄 -->
+        <g class="stems" aria-hidden="true">
+          {layout.map((b) => b.fruits.map((f) => <line x1={b.end.x} y1={b.end.y} x2={f.x} y2={f.y} />))}
+        </g>
+
+        <!-- 枝の名前 -->
+        {
+          layout.map((b) => (
+            <g class="branch-label">
+              <rect x={b.end.x - b.pill / 2} y={b.end.y - 15} width={b.pill} height="30" rx="15" />
+              <text x={b.end.x} y={b.end.y + 6} text-anchor="middle">
+                {b.name}
+              </text>
+            </g>
+          ))
+        }
+
+        <!-- 木の実 -->
+        {
+          layout.map((b) =>
+            b.fruits.map((f) => {
+              const inner = (
+                <>
+                  <circle cx={f.x} cy={f.y} r="13" />
+                  <circle class="shine" cx={f.x - 4} cy={f.y - 4} r="3.5" />
+                  <text class="fruit-name" x={f.label.x} y={f.label.y} text-anchor={f.label.anchor}>
+                    {f.name}
+                  </text>
+                </>
+              );
+              return f.article ? (
+                <a class="fruit ripe" href={href(f.article)} aria-label={`${f.name}（${b.name}）の記事を読む`}>
+                  <title>{`${f.name}（${b.name}）`}</title>
+                  {inner}
+                </a>
+              ) : (
+                <g class="fruit unripe" aria-label={`${f.name}（${b.name}）：記事は準備中`}>
+                  <title>{`${f.name}（${b.name}）：記事は準備中`}</title>
+                  {inner}
+                </g>
+              );
+            }),
+          )
+        }
+      </svg>
+      <figcaption>
+        <span class="key ripe-key"></span>記事あり（クリックで読めます）
+        <span class="key unripe-key"></span>準備中
+      </figcaption>
+    </figure>
+
+    <!-- スマホや読み上げ用の一覧 -->
+    <section class="list" aria-labelledby="list-title">
+      <h2 id="list-title">枝ごとの一覧</h2>
+      <div class="grid">
+        {
+          branches.map((b) => (
+            <div class="cell">
+              <h3>{b.name}</h3>
+              <ul>
+                {b.fruits.map((f) => (
+                  <li>{f.article ? <a href={href(f.article)}>{f.name}</a> : <span class="soon">{f.name}（準備中）</span>}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .tree-page {
+    width: 100%;
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 0 1rem;
+  }
+  h1 {
+    font-size: 1.9rem;
+    margin: 0 0 0.6rem;
+  }
+  .lead {
+    margin: 0 0 0.4rem;
+    color: var(--muted);
+  }
+  .status {
+    margin: 0 0 1rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .tree {
+    margin: 0;
+  }
+  .tree svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .canopy ellipse {
+    fill: var(--leaf);
+  }
+  .branches path {
+    fill: none;
+    stroke: var(--bark);
+    stroke-width: 9;
+    stroke-linecap: round;
+  }
+  .trunk {
+    fill: var(--bark);
+  }
+  .trunk-label {
+    font-size: 34px;
+    font-weight: 700;
+    fill: #fff;
+  }
+  .stems line {
+    stroke: var(--bark);
+    stroke-width: 3;
+  }
+  .branch-label rect {
+    fill: var(--paper);
+    stroke: var(--bark);
+    stroke-width: 2;
+  }
+  .branch-label text {
+    font-size: 16px;
+    font-weight: 700;
+    fill: var(--ink);
+  }
+  .fruit-name {
+    font-size: 14px;
+    fill: var(--ink);
+    paint-order: stroke;
+    stroke: var(--leaf);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+  .fruit circle {
+    stroke-width: 2.5;
+  }
+  .fruit .shine {
+    fill: #fff;
+    stroke: none;
+    opacity: 0.7;
+  }
+  .ripe circle:not(.shine) {
+    fill: var(--amber);
+    stroke: var(--ink);
+  }
+  .ripe {
+    cursor: pointer;
+  }
+  .ripe:hover circle:not(.shine),
+  .ripe:focus-visible circle:not(.shine) {
+    stroke-width: 5;
+  }
+  .ripe:hover .fruit-name {
+    text-decoration: underline;
+  }
+  .ripe:focus-visible {
+    outline: none;
+  }
+  .unripe circle:not(.shine) {
+    fill: var(--paper);
+    stroke: var(--bark);
+    stroke-dasharray: 4 3;
+  }
+  .unripe .shine {
+    display: none;
+  }
+  .unripe .fruit-name {
+    fill: var(--muted);
+  }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+    justify-content: center;
+    margin-top: 0.6rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .key {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    margin-left: 0.6rem;
+  }
+  .ripe-key {
+    background: var(--amber);
+    border: 2px solid var(--ink);
+  }
+  .unripe-key {
+    border: 2px dashed var(--bark);
+  }
+  .list {
+    margin-top: 2.5rem;
+  }
+  .list h2 {
+    font-size: 1.2rem;
+    margin: 0 0 1rem;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 1rem;
+  }
+  .cell {
+    border-top: 3px solid var(--bark);
+    padding-top: 0.5rem;
+  }
+  .cell h3 {
+    margin: 0 0 0.3rem;
+    font-size: 1rem;
+  }
+  .cell ul {
+    margin: 0;
+    padding-left: 1.1em;
+    font-size: 0.95rem;
+    line-height: 1.8;
+  }
+  .soon {
+    color: var(--muted);
+  }
+  .tree-page {
+    --leaf: #e4eedc;
+    --bark: #7a5c43;
+  }
+  @media (prefers-color-scheme: dark) {
+    .tree-page {
+      --leaf: #1f2b24;
+      --bark: #9a7b60;
+    }
+  }
+</style>

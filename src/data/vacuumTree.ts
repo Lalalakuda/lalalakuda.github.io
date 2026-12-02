@@ -1,0 +1,30 @@
+// 「真空技術の木」のデータ。
+// 記事を書いたら、その木の実の article に記事のファイル名（.md なし）を入れると、クリックで記事に飛べるようになります。
+// 例：{ name: 'ウェハ', article: '2026-12-10-wafer' }
+// article が空 '' の木の実は「準備中」と表示されます。
+
+export interface Fruit {
+  name: string;
+  article: string;
+}
+
+export interface Branch {
+  name: string;
+  fruits: Fruit[];
+}
+
+// 左から右の順に枝が並びます
+export const branches: Branch[] = [
+  { name: '建築・土木', fruits: [{ name: '真空断熱材', article: '' }, { name: '真空ガラス', article: '' }] },
+  { name: '宇宙', fruits: [{ name: '人工衛星', article: '' }] },
+  { name: 'エネルギー', fruits: [{ name: '太陽電池', article: '' }, { name: '核融合', article: '' }] },
+  { name: '原子力', fruits: [{ name: '粒子加速器', article: '' }] },
+  { name: '新素材', fruits: [{ name: 'グラフェン', article: '' }, { name: 'カーボンナノチューブ', article: '' }] },
+  { name: '半導体', fruits: [{ name: 'ウェハ', article: '' }, { name: 'プラズマ', article: '' }, { name: 'スパッタ成膜', article: '' }] },
+  { name: '電子材料', fruits: [{ name: 'パソコン', article: '' }, { name: 'ディスプレイ', article: '' }] },
+  { name: '金属', fruits: [{ name: '加工技術', article: '' }, { name: '真空熱処理', article: '' }] },
+  { name: 'セラミックス', fruits: [{ name: '真空焼結', article: '' }] },
+  { name: '食品', fruits: [{ name: 'フリーズドライ', article: '' }, { name: '真空包装', article: '' }] },
+  { name: 'バイオ', fruits: [{ name: '電子顕微鏡', article: '' }] },
+  { name: '医薬品', fruits: [{ name: 'ワクチン', article: '' }, { name: '滅菌', article: '' }] },
+];
