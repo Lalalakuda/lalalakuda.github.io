@@ -38,10 +38,15 @@ const href = (slug: string) => url(`/blog/${slug}/`);
                 ))}
               </p>
               <p class="note">{p.note}</p>
+              {p.figures?.map((f) => (
+                <img class="prod-fig" src={url(`/写真/vacuum-tree-prod-${f}.svg`)} alt={`${p.examples}の構造の模式図`} loading="lazy" />
+              ))}
+              {p.source && <p class="src">図の参考：{p.source}</p>}
             </article>
           ))
         }
       </div>
+      <p class="ref">製品の分類と真空技術は、資料「真空産業の構造 第2階層（部品・材料製造）」をもとにしています。図はそれぞれの出典を参考に、オリジナルで描きました。</p>
     </section>
 
     {
@@ -111,7 +116,7 @@ const href = (slug: string) => url(`/blog/${slug}/`);
   }
   .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
     gap: 1rem;
   }
   .card {
@@ -145,6 +150,23 @@ const href = (slug: string) => url(`/blog/${slug}/`);
     margin: 0;
     font-size: 0.92rem;
     line-height: 1.7;
+  }
+  .prod-fig {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 0.7rem;
+    border-radius: 8px;
+  }
+  .src {
+    margin: 0.3rem 0 0;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .ref {
+    margin-top: 1rem;
+    font-size: 0.82rem;
+    color: var(--muted);
   }
   figure {
     margin: 1rem 0;

@@ -1,12 +1,15 @@
 // 「真空技術の木」の枝（分野）ごとのページのデータ。
 // branch には vacuumTree.ts の枝の名前と同じ文字を入れます。
 // ここに書いた枝だけ、木の図で枝の名前をクリックすると分野ページに飛べるようになります。
+// 製品と真空技術の分類は、資料「真空産業の構造 第2階層（部品・材料製造）」による。
 
 export interface Product {
   name: string; // 製品のくくり
   examples: string; // 具体的な製品
   tech: string[]; // 使われている真空技術
   note: string; // ひとことメモ
+  figures?: string[]; // 構造の図（public/写真/vacuum-tree-prod-〇〇.svg の 〇〇）
+  source?: string; // 図の参考にした出典
 }
 
 export interface Field {
@@ -28,24 +31,32 @@ export const fields: Field[] = [
         examples: 'CPU・GPU・DRAM・NANDフラッシュメモリ',
         tech: ['薄膜加工'],
         note: '成膜とエッチングを何百回もくり返して、ナノメートルの回路をつくります。',
+        figures: ['nand'],
+        source: 'Semi-Journal',
       },
       {
         name: '光半導体',
         examples: 'LED・レーザダイオード',
         tech: ['結晶成長', '薄膜加工'],
         note: '原子を1層ずつ積み上げる結晶成長で、光を出す層をつくります。',
+        figures: ['led', 'ld'],
+        source: 'ファイバーラボ(株) HP',
       },
       {
         name: '撮像素子',
         examples: 'CCD・CMOSイメージセンサ（CIS）',
         tech: ['薄膜加工'],
         note: '光を電気に変える画素を、ロジックと同じ薄膜加工でつくります。',
+        figures: ['cis'],
+        source: 'Semi-Journal',
       },
       {
         name: 'パワーデバイス',
         examples: 'パワー半導体・パワー半導体モジュール（EV・電車・洗濯機）',
-        tech: ['結晶成長', '薄膜加工'],
-        note: '大きな電流のオン・オフを受け持つ半導体。SiCなどの結晶成長や電極づくりに真空技術が使われます。',
+        tech: ['薄膜加工'],
+        note: '大きな電流のオン・オフを受け持つ半導体。チップの中の電極や膜を、真空中の薄膜加工でつくります。',
+        figures: ['power'],
+        source: '三菱電機「xEV用パワー半導体モジュール J1シリーズ」、(株)島津製作所',
       },
     ],
   },
@@ -59,18 +70,24 @@ export const fields: Field[] = [
         examples: 'LCD',
         tech: ['スパッタ', '蒸着'],
         note: '画素を動かすトランジスタ（TFT）や透明電極の膜を、真空中でつけます。',
+        figures: ['lcd'],
+        source: '双葉電子工業(株) HP',
       },
       {
         name: '有機ELディスプレイ',
         examples: '有機EL素子',
-        tech: ['真空蒸着'],
+        tech: ['薄膜加工'],
         note: '光る有機材料を真空中で蒸発させて、何層にも重ねます。',
+        figures: ['oled'],
+        source: 'キヤノン サイエンスラボ・キッズ',
       },
       {
         name: '光ディスク',
         examples: 'CD-R',
-        tech: ['スパッタ'],
+        tech: ['薄膜加工'],
         note: 'レーザー光を跳ね返す金属の反射膜をつけます。',
+        figures: ['cdr'],
+        source: '武蔵野美術大学 通信教育課程',
       },
     ],
   },
@@ -82,8 +99,10 @@ export const fields: Field[] = [
       {
         name: '太陽電池',
         examples: '太陽光発電パネル',
-        tech: ['プラズマCVD', 'スパッタ'],
+        tech: ['薄膜加工'],
         note: '発電する層や反射防止膜をプラズマCVDで、透明電極をスパッタでつくります。',
+        figures: ['solar'],
+        source: '中部電力(株) HP',
       },
     ],
   },
@@ -95,8 +114,10 @@ export const fields: Field[] = [
       {
         name: '窓ガラス',
         examples: '複層ガラス・Low-Eガラス',
-        tech: ['スパッタ'],
+        tech: ['薄膜加工'],
         note: '銀などの金属をナノメートルの薄さでコーティングして、熱を通しにくくします。',
+        figures: ['lowe'],
+        source: '(一社)板硝子協会 HP',
       },
     ],
   },
@@ -108,14 +129,18 @@ export const fields: Field[] = [
       {
         name: '工具',
         examples: '超硬工具コーティング',
-        tech: ['PVD（イオンプレーティング・スパッタ）'],
+        tech: ['薄膜加工'],
         note: '窒化チタンなどの硬い膜をつけて、工具を長持ちさせます。',
+        figures: ['tool'],
+        source: '(株)ベテル HP',
       },
       {
         name: '自動車部品',
         examples: 'ヘッドライト・リフレクタ',
-        tech: ['真空蒸着'],
+        tech: ['薄膜加工'],
         note: '樹脂の部品にアルミを蒸着して、鏡のように光を反射させます。',
+        figures: ['headlight'],
+        source: '本田技研工業(株) HP',
       },
     ],
   },
@@ -127,8 +152,10 @@ export const fields: Field[] = [
       {
         name: '包装材',
         examples: 'ガスバリアフィルム',
-        tech: ['真空蒸着'],
+        tech: ['薄膜加工'],
         note: 'アルミやシリカ・アルミナをフィルムに蒸着して、酸素や水分を通さないようにします。',
+        figures: ['barrier'],
+        source: 'DIC(株) HP',
       },
     ],
   },
