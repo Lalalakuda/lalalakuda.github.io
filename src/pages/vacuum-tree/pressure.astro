@@ -1,0 +1,126 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { url } from '../../utils';
+
+const classes = [
+  { name: '低真空', range: '10⁵ 〜 10² Pa', example: '真空パック、フリーズドライ' },
+  { name: '中真空', range: '10² 〜 10⁻¹ Pa', example: 'プラズマCVD、ドライエッチング、スパッタ' },
+  { name: '高真空', range: '10⁻¹ 〜 10⁻⁵ Pa', example: '真空蒸着、電子顕微鏡' },
+  { name: '超高真空', range: '10⁻⁵ 〜 10⁻⁹ Pa', example: '分子線エピタキシー（MBE）、粒子加速器' },
+  { name: '極高真空', range: '10⁻⁹ Pa 以下', example: '表面科学の研究など' },
+];
+---
+
+<BaseLayout title="幹：圧力の世界 | 真空技術の木" description="真空技術の木の幹。大気圧から宇宙空間まで、真空の「圧力の世界」を1枚の図で見わたします。">
+  <div class="trunk-page">
+    <p class="crumb"><a href={url('/vacuum-tree/')}>真空技術の木</a> ＞ 幹（真空技術）</p>
+    <h1>幹：圧力の世界</h1>
+    <p class="lead">
+      すべての枝を支える幹は「真空」そのもの。真空とは、<strong>大気圧より低い圧力の気体で満たされた空間の状態</strong>のことです。<br />
+      一口に真空といっても、その幅は大気圧（約10万Pa）から宇宙空間まで、10桁以上にわたります。
+    </p>
+
+    <figure>
+      <a href={url('/写真/vacuum-tree-pressure.svg')} target="_blank" rel="noopener"><img src={url('/写真/vacuum-tree-pressure.svg')} alt="圧力の世界の図。縦軸は圧力（Pa）で、上にいくほど低い。真空の区分、Torr、分子密度、大気の層と高さ、真空装置や技術が使われる圧力、自然の中の圧力を並べている" /></a>
+      <figcaption>
+        圧力の世界（クリックで拡大）<br />
+        出典：日本真空工業会「圧力の世界」、株式会社武蔵エンジニアリング をもとに作成
+      </figcaption>
+    </figure>
+
+    <h2>真空の区分</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>区分</th><th>圧力の範囲</th><th>この圧力を使う技術の例</th></tr>
+        </thead>
+        <tbody>
+          {
+            classes.map((c) => (
+              <tr>
+                <td>{c.name}</td>
+                <td>{c.range}</td>
+                <td>{c.example}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h2>図の読み方</h2>
+    <ul>
+      <li><strong>上にいくほど圧力が低い</strong>（＝真空度が高い）。目盛りが1つ上がるごとに、圧力は10分の1になります。</li>
+      <li><strong>分子密度</strong>：1cm³の中にある気体分子の数。大気中では約2.4×10¹⁹個ですが、超高真空でも10⁶個ほどは残っています。</li>
+      <li><strong>Torr（トル）</strong>：昔から使われている圧力の単位。1 Torr ≈ 133.3 Pa です。</li>
+      <li><strong>高さ</strong>：空の上にいくほど空気は薄くなります。国際宇宙ステーションの高さ（約400 km）は、ちょうど高真空〜超高真空のあたりです。</li>
+    </ul>
+
+    <p class="back"><a href={url('/vacuum-tree/')}>← 真空技術の木にもどる</a></p>
+  </div>
+</BaseLayout>
+
+<style>
+  .trunk-page {
+    width: 100%;
+    max-width: 52rem;
+    margin: 0 auto;
+    padding: 0 1rem;
+  }
+  .crumb {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin: 0 0 0.4rem;
+  }
+  h1 {
+    font-size: 1.9rem;
+    margin: 0 0 0.6rem;
+  }
+  .lead {
+    margin: 0 0 1.2rem;
+    line-height: 1.9;
+  }
+  h2 {
+    font-size: 1.25rem;
+    margin: 2.2rem 0 0.9rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 3px solid #7a5c43;
+  }
+  figure {
+    margin: 1rem 0;
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+  }
+  figcaption {
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 0.4rem;
+    line-height: 1.6;
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.95rem;
+  }
+  th,
+  td {
+    border: 1px solid var(--rule);
+    padding: 0.45em 0.7em;
+    text-align: left;
+  }
+  li {
+    line-height: 1.8;
+    margin-bottom: 0.3rem;
+  }
+  .back {
+    margin-top: 2.5rem;
+  }
+</style>

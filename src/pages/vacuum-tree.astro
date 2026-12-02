@@ -54,7 +54,7 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
     <h1>真空技術の木</h1>
     <p class="lead">
       半導体から食品、宇宙まで。目に見えないところで、たくさんの産業を「真空技術」が支えています。<br />
-      枝の名前（太い枠）をクリックするとその分野のページへ、木の実をクリックするとその技術についてまとめた記事へ飛べます。
+      幹をクリックすると「圧力の世界」へ、枝の名前（太い枠）をクリックするとその分野のページへ、木の実をクリックするとその技術についてまとめた記事へ飛べます。
     </p>
     <p class="status">記事あり {written} ／ 全 {total} 個の木の実</p>
 
@@ -79,7 +79,9 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
           }
         </g>
 
-        <!-- 幹 -->
+        <!-- 幹（クリックで「圧力の世界」へ） -->
+        <a class="trunk-link" href={url('/vacuum-tree/pressure/')} aria-label="幹：圧力の世界のページへ">
+          <title>幹：圧力の世界</title>
         <path
           class="trunk"
           aria-hidden="true"
@@ -92,6 +94,9 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
             </tspan>
           ))}
         </text>
+
+          <text class="trunk-sub" x={cx} y="786" text-anchor="middle">圧力の世界 →</text>
+        </a>
 
         <!-- 木の実の柄 -->
         <g class="stems" aria-hidden="true">
@@ -214,6 +219,21 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
   }
   .trunk {
     fill: var(--bark);
+  }
+  .trunk-link {
+    cursor: pointer;
+  }
+  .trunk-link:hover .trunk {
+    filter: brightness(1.15);
+  }
+  .trunk-sub {
+    font-size: 15px;
+    font-weight: 700;
+    fill: #fff;
+    opacity: 0.9;
+  }
+  .trunk-link:hover .trunk-sub {
+    text-decoration: underline;
   }
   .trunk-label {
     font-size: 34px;
