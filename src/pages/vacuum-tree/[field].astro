@@ -1,0 +1,183 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { fields, type Field } from '../../data/vacuumFields';
+import { branches } from '../../data/vacuumTree';
+import { url } from '../../utils';
+
+export function getStaticPaths() {
+  return fields.map((field) => ({ params: { field: field.slug }, props: { field } }));
+}
+
+interface Props {
+  field: Field;
+}
+
+const { field } = Astro.props;
+const branch = branches.find((b) => b.name === field.branch);
+const fruits = branch ? branch.fruits : [];
+const href = (slug: string) => url(`/blog/${slug}/`);
+---
+
+<BaseLayout title={`${field.branch} | 真空技術の木`} description={field.intro}>
+  <div class="field-page">
+    <p class="crumb"><a href={url('/vacuum-tree/')}>真空技術の木</a> ＞ {field.branch}</p>
+    <h1>{field.branch}</h1>
+    <p class="lead">{field.intro}</p>
+
+    <section>
+      <h2>真空技術が使われている製品</h2>
+      <div class="cards">
+        {
+          field.products.map((p) => (
+            <article class="card">
+              <h3>{p.name}</h3>
+              <p class="examples">{p.examples}</p>
+              <p class="tags">
+                {p.tech.map((t) => (
+                  <span class="tag">{t}</span>
+                ))}
+              </p>
+              <p class="note">{p.note}</p>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    {
+      field.slug === 'semiconductor' && (
+        <section>
+          <h2>半導体の基本部品 ― MOSトランジスタ</h2>
+          <p>
+            CPUやメモリの中には、MOS型FET（MOSFET）と呼ばれる小さなスイッチが何十億個も入っています。ここでは、電子が電流を運ぶnチャネル型で考えます。
+          </p>
+          <figure>
+            <img src={url('/写真/vacuum-tree-mosfet.svg')} alt="MOS型FETの原理図。ゲート電圧がないときは電流が流れず、ゲートに＋の電圧をかけると酸化膜の下にチャネルができて電子が流れる" loading="lazy" />
+            <figcaption>MOS型FETのしくみ（nチャネル型）</figcaption>
+          </figure>
+          <ul>
+            <li><strong>(a) ゲート電圧なし</strong>：ソースとドレインのN型領域のあいだはp型（ホールが多い）なので、電子の通り道がありません。ドレイン電圧をかけても電流は流れず、スイッチはOFFです。</li>
+            <li><strong>(b) ゲートに＋の電圧</strong>：酸化膜の下に電子が引き寄せられ、ソースとドレインをつなぐ電子の通り道（<strong>チャネル</strong>）ができます。電子が流れ、スイッチはONになります。</li>
+          </ul>
+          <p>
+            ゲートの下の<strong>酸化膜</strong>は、わずか数ナノメートルしかありません。この膜や電極、配線は、どれも真空の中での成膜（CVD・スパッタ）とエッチングでつくられています。
+          </p>
+        </section>
+      )
+    }
+
+    {
+      fruits.length > 0 && (
+        <section>
+          <h2>この枝の記事</h2>
+          <ul class="fruits">
+            {fruits.map((f) => (
+              <li>{f.article ? <a href={href(f.article)}>{f.name}</a> : <span class="soon">{f.name}（準備中）</span>}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <p class="back"><a href={url('/vacuum-tree/')}>← 真空技術の木にもどる</a></p>
+  </div>
+</BaseLayout>
+
+<style>
+  .field-page {
+    width: 100%;
+    max-width: 48rem;
+    margin: 0 auto;
+    padding: 0 1rem;
+  }
+  .crumb {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin: 0 0 0.4rem;
+  }
+  h1 {
+    font-size: 1.9rem;
+    margin: 0 0 0.6rem;
+  }
+  .lead {
+    color: var(--muted);
+    margin: 0 0 1.5rem;
+  }
+  h2 {
+    font-size: 1.25rem;
+    margin: 2.2rem 0 0.9rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 3px solid var(--bark);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 1rem;
+  }
+  .card {
+    border: 1px solid var(--rule);
+    border-top: 4px solid var(--bark);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+  }
+  .card h3 {
+    margin: 0 0 0.2rem;
+    font-size: 1.05rem;
+  }
+  .examples {
+    margin: 0 0 0.5rem;
+    font-weight: 700;
+  }
+  .tags {
+    margin: 0 0 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .tag {
+    font-size: 0.8rem;
+    padding: 0.1em 0.6em;
+    border-radius: 999px;
+    background: var(--leaf);
+    border: 1px solid var(--bark);
+  }
+  .note {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+  figure {
+    margin: 1rem 0;
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  figcaption {
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 0.3rem;
+  }
+  li {
+    line-height: 1.8;
+    margin-bottom: 0.3rem;
+  }
+  .soon {
+    color: var(--muted);
+  }
+  .back {
+    margin-top: 2.5rem;
+  }
+  .field-page {
+    --leaf: #e4eedc;
+    --bark: #7a5c43;
+  }
+  @media (prefers-color-scheme: dark) {
+    .field-page {
+      --leaf: #1f2b24;
+      --bark: #9a7b60;
+    }
+  }
+</style>

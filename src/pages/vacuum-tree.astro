@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { branches } from '../data/vacuumTree';
 import { url } from '../utils';
+import { fieldByBranch } from '../data/vacuumFields';
 
 // ---- 木の形を計算する ----
 const W = 1000;
@@ -39,7 +40,8 @@ const layout = branches.map((branch, i) => {
           : { x, y: y - 20, anchor: 'middle' };
     return { ...fruit, x, y, label };
   });
-  return { ...branch, start, end, c1, c2, fruits, pill };
+  const field = fieldByBranch(branch.name);
+  return { ...branch, start, end, c1, c2, fruits, pill, field };
 });
 
 const href = (slug: string) => url(`/blog/${slug}/`);
@@ -52,7 +54,7 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
     <h1>真空技術の木</h1>
     <p class="lead">
       半導体から食品、宇宙まで。目に見えないところで、たくさんの産業を「真空技術」が支えています。<br />
-      木の実をクリックすると、その技術についてまとめた記事が読めます。
+      枝の名前（太い枠）をクリックするとその分野のページへ、木の実をクリックするとその技術についてまとめた記事へ飛べます。
     </p>
     <p class="status">記事あり {written} ／ 全 {total} 個の木の実</p>
 
@@ -98,14 +100,24 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
 
         <!-- 枝の名前 -->
         {
-          layout.map((b) => (
-            <g class="branch-label">
-              <rect x={b.end.x - b.pill / 2} y={b.end.y - 15} width={b.pill} height="30" rx="15" />
-              <text x={b.end.x} y={b.end.y + 6} text-anchor="middle">
-                {b.name}
-              </text>
-            </g>
-          ))
+          layout.map((b) => {
+            const pill = (
+              <>
+                <rect x={b.end.x - b.pill / 2} y={b.end.y - 15} width={b.pill} height="30" rx="15" />
+                <text x={b.end.x} y={b.end.y + 6} text-anchor="middle">
+                  {b.name}
+                </text>
+              </>
+            );
+            return b.field ? (
+              <a class="branch-label linked" href={url(`/vacuum-tree/${b.field.slug}/`)} aria-label={`${b.name}の分野ページへ`}>
+                <title>{`${b.name}の分野ページへ`}</title>
+                {pill}
+              </a>
+            ) : (
+              <g class="branch-label">{pill}</g>
+            );
+          })
         }
 
         <!-- 木の実 -->
@@ -149,7 +161,7 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
         {
           branches.map((b) => (
             <div class="cell">
-              <h3>{b.name}</h3>
+              <h3>{fieldByBranch(b.name) ? <a href={url(`/vacuum-tree/${fieldByBranch(b.name)?.slug}/`)}>{b.name} →</a> : b.name}</h3>
               <ul>
                 {b.fruits.map((f) => (
                   <li>{f.article ? <a href={href(f.article)}>{f.name}</a> : <span class="soon">{f.name}（準備中）</span>}</li>
@@ -221,6 +233,23 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
     font-size: 16px;
     font-weight: 700;
     fill: var(--ink);
+  }
+  .branch-label.linked rect {
+    stroke-width: 3.5;
+    fill: var(--amber);
+  }
+  .branch-label.linked text {
+    fill: #2a2118;
+  }
+  .branch-label.linked {
+    cursor: pointer;
+  }
+  .branch-label.linked:hover rect,
+  .branch-label.linked:focus-visible rect {
+    stroke-width: 5;
+  }
+  .branch-label.linked:hover text {
+    text-decoration: underline;
   }
   .fruit-name {
     font-size: 14px;
