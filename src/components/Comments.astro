@@ -1,0 +1,297 @@
+---
+// 記事ごとのコメント欄。メールアドレスで本人確認した人だけが書き込めます。
+// メールアドレスは公開されず、管理者だけが Firebase の管理画面で見られます。
+import { FIREBASE_CONFIG } from '../consts';
+import { url } from '../utils';
+
+interface Props {
+  postId: string;
+}
+const { postId } = Astro.props;
+const enabled = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+---
+
+{
+  enabled && (
+    <section class="comments" id="comments" data-post-id={postId} data-config={JSON.stringify(FIREBASE_CONFIG)}>
+      <h2>コメント</h2>
+      <ol class="comment-list" aria-live="polite">
+        <li class="comment-empty">コメントを読み込んでいます…</li>
+      </ol>
+
+      <form class="comment-form" novalidate>
+        <h3>コメントを書く</h3>
+        <label>
+          名前（公開されます）
+          <input name="name" maxlength="30" required autocomplete="nickname" />
+        </label>
+        <label>
+          コメント（公開されます）
+          <textarea name="body" maxlength="1000" rows="5" required></textarea>
+        </label>
+        <label class="email-field">
+          メールアドレス（公開されません）
+          <input name="email" type="email" required autocomplete="email" />
+          <span class="hint">本人確認のため、確認用のリンクをお送りします。アドレスは管理者だけが見られます。</span>
+        </label>
+        <p class="signed-in" hidden>
+          <span></span> で確認済みです。<button type="button" class="link-btn sign-out">別のアドレスにする</button>
+        </p>
+        <button type="submit" class="submit">確認メールを送る</button>
+        <p class="form-msg" role="status"></p>
+        <p class="policy">
+          送信すると、<a href={url('/privacy/')}>プライバシーポリシー</a>に同意したものとみなします。
+        </p>
+      </form>
+    </section>
+  )
+}
+
+<script is:inline type="module">
+  const root = document.getElementById('comments');
+  if (root) {
+    const V = '12.19.0';
+    const [{ initializeApp }, A, F] = await Promise.all([
+      import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+      import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
+      import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),
+    ]);
+    const app = initializeApp(JSON.parse(root.dataset.config));
+    const auth = A.getAuth(app);
+    const db = F.getFirestore(app);
+    const postId = root.dataset.postId;
+    const list = root.querySelector('.comment-list');
+    const form = root.querySelector('.comment-form');
+    const msg = root.querySelector('.form-msg');
+    const submit = root.querySelector('.submit');
+    const fName = form.elements.namedItem('name');
+    const fBody = form.elements.namedItem('body');
+    const fEmail = form.elements.namedItem('email');
+    const emailField = root.querySelector('.email-field');
+    const signedIn = root.querySelector('.signed-in');
+    const DRAFT = 'comment-draft';
+
+    const fmt = (ts) =>
+      ts ? new Intl.DateTimeFormat('ja-JP', { dateStyle: 'medium', timeStyle: 'short' }).format(ts.toDate()) : '';
+
+    async function load() {
+      const snap = await F.getDocs(F.query(F.collection(db, 'comments'), F.where('postId', '==', postId)));
+      const items = snap.docs.map((d) => d.data()).sort((a, b) => (a.createdAt?.seconds ?? 0) - (b.createdAt?.seconds ?? 0));
+      list.replaceChildren();
+      if (items.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'comment-empty';
+        li.textContent = 'まだコメントはありません。最初のコメントをどうぞ。';
+        list.append(li);
+        return;
+      }
+      for (const c of items) {
+        const li = document.createElement('li');
+        const head = document.createElement('p');
+        head.className = 'comment-head';
+        const name = document.createElement('b');
+        name.textContent = c.name;
+        const time = document.createElement('span');
+        time.textContent = fmt(c.createdAt);
+        head.append(name, time);
+        const body = document.createElement('p');
+        body.className = 'comment-body';
+        body.textContent = c.body; // 文字として表示（HTMLとして解釈しない）
+        li.append(head, body);
+        list.append(li);
+      }
+    }
+
+    async function post(user, name, body) {
+      const batch = F.writeBatch(db);
+      batch.set(F.doc(db, 'commenters', user.uid), { email: user.email, name, updatedAt: F.serverTimestamp() });
+      batch.set(F.doc(F.collection(db, 'comments')), { postId, name, body, uid: user.uid, createdAt: F.serverTimestamp() });
+      await batch.commit();
+    }
+
+    function showUser(user) {
+      const ok = Boolean(user && user.emailVerified);
+      emailField.hidden = ok;
+      fEmail.required = !ok;
+      signedIn.hidden = !ok;
+      if (ok) signedIn.querySelector('span').textContent = user.email;
+      submit.textContent = ok ? 'コメントを投稿する' : '確認メールを送る';
+    }
+
+    // 確認メールのリンクから戻ってきたとき
+    if (A.isSignInWithEmailLink(auth, location.href)) {
+      const draft = JSON.parse(localStorage.getItem(DRAFT) || 'null');
+      let email = draft?.email || window.prompt('確認のため、メールアドレスをもう一度入力してください');
+      try {
+        const { user } = await A.signInWithEmailLink(auth, email, location.href);
+        if (draft && draft.postId === postId) {
+          await post(user, draft.name, draft.body);
+          msg.textContent = 'メールアドレスを確認し、コメントを投稿しました。';
+        } else {
+          msg.textContent = 'メールアドレスを確認しました。';
+        }
+        localStorage.removeItem(DRAFT);
+      } catch (e) {
+        msg.textContent = '確認できませんでした。リンクの期限切れの可能性があります。もう一度送信してください。';
+      }
+      history.replaceState(null, '', location.pathname + '#comments');
+    }
+
+    A.onAuthStateChanged(auth, showUser);
+    root.querySelector('.sign-out').addEventListener('click', () => A.signOut(auth));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = fName.value.trim();
+      const body = fBody.value.trim();
+      if (!name || !body) {
+        msg.textContent = '名前とコメントを入力してください。';
+        return;
+      }
+      submit.disabled = true;
+      try {
+        const user = auth.currentUser;
+        if (user && user.emailVerified) {
+          await post(user, name, body);
+          fBody.value = '';
+          msg.textContent = 'コメントを投稿しました。';
+        } else {
+          const email = fEmail.value.trim();
+          if (!email) {
+            msg.textContent = 'メールアドレスを入力してください。';
+            return;
+          }
+          localStorage.setItem(DRAFT, JSON.stringify({ postId, name, body, email }));
+          await A.sendSignInLinkToEmail(auth, email, {
+            url: location.origin + location.pathname,
+            handleCodeInApp: true,
+          });
+          msg.textContent = `${email} に確認メールを送りました。メールのリンクを開くと、コメントが投稿されます。（迷惑メールフォルダもご確認ください）`;
+        }
+        await load();
+      } catch (err) {
+        msg.textContent = '送信できませんでした。時間をおいてもう一度お試しください。';
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    load().catch(() => {
+      list.replaceChildren();
+      const li = document.createElement('li');
+      li.className = 'comment-empty';
+      li.textContent = 'コメントを読み込めませんでした。';
+      list.append(li);
+    });
+  }
+</script>
+
+<style>
+  .comments {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+  }
+  .comments h2 {
+    font-size: 1.25rem;
+    margin: 0 0 1rem;
+  }
+  .comment-list {
+    list-style: none;
+    margin: 0 0 2rem;
+    padding: 0;
+  }
+  .comment-list li {
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .comment-head {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    margin: 0 0 0.25rem;
+    font-size: 0.9rem;
+  }
+  .comment-head span {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .comment-body {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .comment-empty {
+    color: var(--muted);
+  }
+  .comment-form {
+    display: grid;
+    gap: 0.9rem;
+    padding: 1.25rem;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+  }
+  .comment-form h3 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .comment-form label {
+    display: grid;
+    gap: 0.3rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .comment-form input,
+  .comment-form textarea {
+    font: inherit;
+    font-weight: 400;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.55rem 0.7rem;
+  }
+  .hint,
+  .policy {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--muted);
+    margin: 0;
+  }
+  .signed-in {
+    margin: 0;
+    font-size: 0.9rem;
+  }
+  .link-btn {
+    font: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--amber);
+    cursor: pointer;
+  }
+  .submit {
+    justify-self: start;
+    font: inherit;
+    font-weight: 700;
+    color: #1b2130;
+    background: var(--amber);
+    border: 0;
+    border-radius: 999px;
+    padding: 0.55rem 1.3rem;
+    cursor: pointer;
+  }
+  .submit:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+  .form-msg {
+    margin: 0;
+    font-size: 0.9rem;
+  }
+  .form-msg:empty {
+    display: none;
+  }
+</style>

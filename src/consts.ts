@@ -11,3 +11,12 @@ export const LINKS = {
 
 // 訪問者カウンター（GoatCounter）。登録したコード（○○.goatcounter.com の ○○）を入れると有効になります
 export const GOATCOUNTER_CODE = 'lalalakuda';
+
+// コメント欄（Firebase）。Firebase のプロジェクト設定に出てくる値を入れると、記事の下にコメント欄が表示されます。
+// apiKey などはサイトに公開されても問題ない値です（守りは Firestore のルールで行います）。
+export const FIREBASE_CONFIG = {
+  apiKey: '',
+  authDomain: '',
+  projectId: '',
+  appId: '',
+};

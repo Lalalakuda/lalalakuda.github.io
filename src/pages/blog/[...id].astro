@@ -2,6 +2,8 @@
 import { getCollection, render } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Comments from '../../components/Comments.astro';
+import { GOATCOUNTER_CODE } from '../../consts';
 import { url, formatDate } from '../../utils';
 
 export async function getStaticPaths() {
@@ -32,6 +34,9 @@ const { title, description, pubDate, updatedDate, tags } = post.data;
       <p class="meta">
         <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
         {updatedDate && <span>（更新 {formatDate(updatedDate)}）</span>}
+        <span class="views" data-code={GOATCOUNTER_CODE} hidden>
+          ・閲覧 <b></b> 回
+        </span>
       </p>
       <h1>{title}</h1>
       {
@@ -50,6 +55,8 @@ const { title, description, pubDate, updatedDate, tags } = post.data;
     <div class="prose">
       <Content />
     </div>
+
+    <Comments postId={post.id} />
 
     <footer class="post-footer">
       {
@@ -76,6 +83,21 @@ const { title, description, pubDate, updatedDate, tags } = post.data;
     </footer>
   </article>
 </BaseLayout>
+<script is:inline>
+  // この記事の閲覧数（GoatCounter）を表示する
+  (() => {
+    const el = document.querySelector('.views');
+    if (!el || !el.dataset.code) return;
+    fetch(`https://${el.dataset.code}.goatcounter.com/counter/${encodeURIComponent(location.pathname)}.json`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        el.querySelector('b').textContent = d.count;
+        el.hidden = false;
+      })
+      .catch(() => {});
+  })();
+</script>
 <script>
   // 記事内の写真の説明文を、写真の下にキャプションとして表示する
   document.querySelectorAll('.prose img[alt]').forEach((img) => {
