@@ -1,5 +1,5 @@
 ---
-// 記事ごとのコメント欄。メールアドレスで本人確認した人だけが書き込めます。
+// 記事ごとのコメント欄。メールアドレスとパスワードで登録し、確認メールで本人確認した人だけが書き込めます。
 // メールアドレスは公開されず、管理者だけが Firebase の管理画面で見られます。
 import { FIREBASE_CONFIG } from '../consts';
 import { url } from '../utils';
@@ -29,15 +29,24 @@ const enabled = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
           コメント（公開されます）
           <textarea name="body" maxlength="1000" rows="5" required></textarea>
         </label>
-        <label class="email-field">
-          メールアドレス（公開されません）
-          <input name="email" type="email" required autocomplete="email" />
-          <span class="hint">本人確認のため、確認用のリンクをお送りします。アドレスは管理者だけが見られます。</span>
-        </label>
+        <div class="cred-fields">
+          <label>
+            メールアドレス（公開されません）
+            <input name="email" type="email" required autocomplete="email" />
+          </label>
+          <label>
+            パスワード（6文字以上）
+            <input name="password" type="password" minlength="6" required autocomplete="current-password" />
+          </label>
+          <span class="hint">
+            初めての方は、このメールアドレスとパスワードで登録され、確認メールが届きます。2回目からは同じメールアドレスとパスワードで書き込めます。メールアドレスは管理者だけが見られます。
+          </span>
+          <button type="button" class="link-btn forgot">パスワードを忘れた</button>
+        </div>
         <p class="signed-in" hidden>
-          <span></span> で確認済みです。<button type="button" class="link-btn sign-out">別のアドレスにする</button>
+          <span></span> でログイン中です。<button type="button" class="link-btn sign-out">ログアウト</button>
         </p>
-        <button type="submit" class="submit">確認メールを送る</button>
+        <button type="submit" class="submit">送信する</button>
         <p class="form-msg" role="status"></p>
         <p class="policy">
           送信すると、<a href={url('/privacy/')}>プライバシーポリシー</a>に同意したものとみなします。
@@ -58,18 +67,23 @@ const enabled = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
     ]);
     const app = initializeApp(JSON.parse(root.dataset.config));
     const auth = A.getAuth(app);
+    auth.languageCode = 'ja';
     const db = F.getFirestore(app);
     const postId = root.dataset.postId;
     const list = root.querySelector('.comment-list');
     const form = root.querySelector('.comment-form');
     const msg = root.querySelector('.form-msg');
     const submit = root.querySelector('.submit');
+    const creds = root.querySelector('.cred-fields');
+    const signedIn = root.querySelector('.signed-in');
     const fName = form.elements.namedItem('name');
     const fBody = form.elements.namedItem('body');
     const fEmail = form.elements.namedItem('email');
-    const emailField = root.querySelector('.email-field');
-    const signedIn = root.querySelector('.signed-in');
+    const fPass = form.elements.namedItem('password');
     const DRAFT = 'comment-draft';
+    const backUrl = location.origin + location.pathname + '#comments';
+    const say = (t) => (msg.textContent = t);
+    const code = (e) => (e && e.code ? e.code : String(e));
 
     const fmt = (ts) =>
       ts ? new Intl.DateTimeFormat('ja-JP', { dateStyle: 'medium', timeStyle: 'short' }).format(ts.toDate()) : '';
@@ -109,70 +123,119 @@ const enabled = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
       await batch.commit();
     }
 
+    // 確認メールのリンクを開いたあとかどうかを調べ、確認済みなら最新の状態にする
+    async function refreshVerified(user) {
+      if (!user) return false;
+      if (!user.emailVerified) {
+        await user.reload();
+        if (user.emailVerified) await user.getIdToken(true);
+      }
+      return auth.currentUser.emailVerified;
+    }
+
     function showUser(user) {
-      const ok = Boolean(user && user.emailVerified);
-      emailField.hidden = ok;
+      const ok = Boolean(user);
+      creds.hidden = ok;
       fEmail.required = !ok;
+      fPass.required = !ok;
       signedIn.hidden = !ok;
       if (ok) signedIn.querySelector('span').textContent = user.email;
-      submit.textContent = ok ? 'コメントを投稿する' : '確認メールを送る';
+      submit.textContent = ok ? 'コメントを投稿する' : '送信する';
     }
 
-    // 確認メールのリンクから戻ってきたとき
-    if (A.isSignInWithEmailLink(auth, location.href)) {
+    // 保存しておいた下書きを、確認済みなら投稿する
+    async function postDraftIfReady() {
       const draft = JSON.parse(localStorage.getItem(DRAFT) || 'null');
-      let email = draft?.email || window.prompt('確認のため、メールアドレスをもう一度入力してください');
-      try {
-        const { user } = await A.signInWithEmailLink(auth, email, location.href);
-        if (draft && draft.postId === postId) {
-          await post(user, draft.name, draft.body);
-          msg.textContent = 'メールアドレスを確認し、コメントを投稿しました。';
-        } else {
-          msg.textContent = 'メールアドレスを確認しました。';
-        }
+      const user = auth.currentUser;
+      if (!draft || draft.postId !== postId || !user) return;
+      if (await refreshVerified(user)) {
+        await post(user, draft.name, draft.body);
         localStorage.removeItem(DRAFT);
+        say('メールアドレスを確認し、コメントを投稿しました。');
+        await load();
+      }
+    }
+
+    let first = true;
+    A.onAuthStateChanged(auth, async (user) => {
+      showUser(user);
+      if (first) {
+        first = false;
+        try {
+          await postDraftIfReady();
+        } catch (e) {
+          console.error(e);
+          say(`投稿できませんでした。（${code(e)}）`);
+        }
+      }
+    });
+    // 別のタブで確認リンクを開いて戻ってきたときにも投稿する
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') postDraftIfReady().catch(console.error);
+    });
+
+    root.querySelector('.sign-out').addEventListener('click', () => {
+      A.signOut(auth);
+      say('');
+    });
+
+    root.querySelector('.forgot').addEventListener('click', async () => {
+      const email = fEmail.value.trim();
+      if (!email) return say('先にメールアドレスを入力してから押してください。');
+      try {
+        await A.sendPasswordResetEmail(auth, email, { url: backUrl });
+        say(`${email} にパスワード再設定のメールを送りました。`);
       } catch (e) {
         console.error(e);
-        msg.textContent = `確認できませんでした。リンクの期限切れの可能性があります。もう一度送信してください。（${e && e.code ? e.code : e}）`;
+        say(`送信できませんでした。（${code(e)}）`);
       }
-      history.replaceState(null, '', location.pathname + '#comments');
-    }
-
-    A.onAuthStateChanged(auth, showUser);
-    root.querySelector('.sign-out').addEventListener('click', () => A.signOut(auth));
+    });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = fName.value.trim();
       const body = fBody.value.trim();
-      if (!name || !body) {
-        msg.textContent = '名前とコメントを入力してください。';
-        return;
-      }
+      if (!name || !body) return say('名前とコメントを入力してください。');
       submit.disabled = true;
       try {
-        const user = auth.currentUser;
-        if (user && user.emailVerified) {
+        let user = auth.currentUser;
+        if (!user) {
+          const email = fEmail.value.trim();
+          const password = fPass.value;
+          if (!email || password.length < 6) return say('メールアドレスと、6文字以上のパスワードを入力してください。');
+          try {
+            // 初めての人：登録して確認メールを送る
+            user = (await A.createUserWithEmailAndPassword(auth, email, password)).user;
+            await A.sendEmailVerification(user, { url: backUrl });
+            localStorage.setItem(DRAFT, JSON.stringify({ postId, name, body }));
+            return say(`${email} に確認メールを送りました。メールのリンクを開いたあと、このページに戻ってくるとコメントが投稿されます。（迷惑メールフォルダもご確認ください）`);
+          } catch (err) {
+            if (err.code !== 'auth/email-already-in-use') throw err;
+            // 2回目以降の人：ログインする
+            try {
+              user = (await A.signInWithEmailAndPassword(auth, email, password)).user;
+            } catch (err2) {
+              if (['auth/wrong-password', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes(err2.code)) {
+                return say('このメールアドレスは登録済みです。パスワードが違います。忘れた場合は「パスワードを忘れた」を押してください。');
+              }
+              throw err2;
+            }
+          }
+        }
+        if (await refreshVerified(user)) {
           await post(user, name, body);
           fBody.value = '';
-          msg.textContent = 'コメントを投稿しました。';
+          localStorage.removeItem(DRAFT);
+          say('コメントを投稿しました。');
+          await load();
         } else {
-          const email = fEmail.value.trim();
-          if (!email) {
-            msg.textContent = 'メールアドレスを入力してください。';
-            return;
-          }
-          localStorage.setItem(DRAFT, JSON.stringify({ postId, name, body, email }));
-          await A.sendSignInLinkToEmail(auth, email, {
-            url: location.origin + location.pathname,
-            handleCodeInApp: true,
-          });
-          msg.textContent = `${email} に確認メールを送りました。メールのリンクを開くと、コメントが投稿されます。（迷惑メールフォルダもご確認ください）`;
+          localStorage.setItem(DRAFT, JSON.stringify({ postId, name, body }));
+          await A.sendEmailVerification(user, { url: backUrl });
+          say(`まだメールアドレスの確認が済んでいません。${user.email} に確認メールを送り直しました。リンクを開いてから、このページに戻ってきてください。`);
         }
-        await load();
       } catch (err) {
         console.error(err);
-        msg.textContent = `送信できませんでした。時間をおいてもう一度お試しください。（${err && err.code ? err.code : err}）`;
+        say(`送信できませんでした。時間をおいてもう一度お試しください。（${code(err)}）`);
       } finally {
         submit.disabled = false;
       }
@@ -184,8 +247,8 @@ const enabled = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
       const li = document.createElement('li');
       li.className = 'comment-empty';
       li.textContent = 'コメントを読み込めませんでした。';
-      msg.textContent = `（読み込みエラー：${err && err.code ? err.code : err}）`;
       list.append(li);
+      say(`（読み込みエラー：${code(err)}）`);
     });
   }
 </script>
@@ -254,6 +317,17 @@ const enabled = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
     border: 1px solid var(--rule);
     border-radius: 6px;
     padding: 0.55rem 0.7rem;
+  }
+  .cred-fields {
+    display: grid;
+    gap: 0.9rem;
+  }
+  .cred-fields[hidden] {
+    display: none;
+  }
+  .forgot {
+    justify-self: start;
+    font-size: 0.85rem;
   }
   .hint,
   .policy {
