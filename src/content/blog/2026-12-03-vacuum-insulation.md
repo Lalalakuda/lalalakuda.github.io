@@ -5,7 +5,7 @@ pubDate: 2026-12-03T15:30:00+09:00
 tags: ["真空技術の木", "建築・土木", "真空断熱材"]
 ---
 
-> [真空技術の木](/vacuum-tree/) ＞ 建築・土木 ＞ <strong>真空断熱材</strong>
+> [真空技術の木](/vacuum-tree/) ＞ [建築・土木](/vacuum-tree/architecture/) ＞ <strong>真空断熱材</strong>
 
 熱いお茶を入れておくと、何時間たっても温かいままの<strong>魔法びん</strong>。あの中には、ガラスやステンレスの二重の壁のあいだに<strong>真空の層</strong>が入っています。
 
