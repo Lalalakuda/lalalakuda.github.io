@@ -15,8 +15,8 @@ export const GOATCOUNTER_CODE = 'lalalakuda';
 // コメント欄（Firebase）。Firebase のプロジェクト設定に出てくる値を入れると、記事の下にコメント欄が表示されます。
 // apiKey などはサイトに公開されても問題ない値です（守りは Firestore のルールで行います）。
 export const FIREBASE_CONFIG = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  appId: '',
+  apiKey: 'AIzaSyCBfHD1e0uP1SkAVHg7cXXw41lO_zk91xw',
+  authDomain: 'lalalakuda-blog.firebaseapp.com',
+  projectId: 'lalalakuda-blog',
+  appId: '1:194399896280:web:d44da19e1f26d00fcf8dad',
 };
