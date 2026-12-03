@@ -132,7 +132,8 @@ const enabled = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
         }
         localStorage.removeItem(DRAFT);
       } catch (e) {
-        msg.textContent = '確認できませんでした。リンクの期限切れの可能性があります。もう一度送信してください。';
+        console.error(e);
+        msg.textContent = `確認できませんでした。リンクの期限切れの可能性があります。もう一度送信してください。（${e && e.code ? e.code : e}）`;
       }
       history.replaceState(null, '', location.pathname + '#comments');
     }
@@ -170,17 +171,20 @@ const enabled = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
         }
         await load();
       } catch (err) {
-        msg.textContent = '送信できませんでした。時間をおいてもう一度お試しください。';
+        console.error(err);
+        msg.textContent = `送信できませんでした。時間をおいてもう一度お試しください。（${err && err.code ? err.code : err}）`;
       } finally {
         submit.disabled = false;
       }
     });
 
-    load().catch(() => {
+    load().catch((err) => {
+      console.error(err);
       list.replaceChildren();
       const li = document.createElement('li');
       li.className = 'comment-empty';
       li.textContent = 'コメントを読み込めませんでした。';
+      msg.textContent = `（読み込みエラー：${err && err.code ? err.code : err}）`;
       list.append(li);
     });
   }
