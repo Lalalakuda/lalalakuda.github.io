@@ -1,0 +1,154 @@
+---
+// 記事ごとの「ほね」ボタン（いいねボタン）。ログインなしで、1つのブラウザから1回押せます。
+import { FIREBASE_CONFIG } from '../consts';
+
+interface Props {
+  postId: string;
+}
+const { postId } = Astro.props;
+const enabled = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+---
+
+{
+  enabled && (
+    <div class="bone-box" data-post-id={postId} data-config={JSON.stringify(FIREBASE_CONFIG)}>
+      <button type="button" class="bone-btn" aria-pressed="false" disabled>
+        <svg viewBox="0 0 64 32" aria-hidden="true">
+          <path d="M14 6a6 6 0 0 0-11 4 6 6 0 0 0 3 5.6A6 6 0 0 0 3 21a6 6 0 0 0 11 4c1.5-2 3-3 5-3h26c2 0 3.5 1 5 3a6 6 0 0 0 11-4 6 6 0 0 0-3-5.4 6 6 0 0 0 3-5.6 6 6 0 0 0-11-4c-1.5 2-3 3-5 3H19c-2 0-3.5-1-5-3z" />
+        </svg>
+        <span class="label">ほね</span>
+        <span class="num">–</span>
+      </button>
+      <span class="bone-note">この記事がよかったら、ほねをどうぞ</span>
+    </div>
+  )
+}
+
+<script is:inline type="module">
+  const box = document.querySelector('.bone-box');
+  if (box) {
+    const V = '12.19.0';
+    const [App, F] = await Promise.all([
+      import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+      import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),
+    ]);
+    const cfg = JSON.parse(box.dataset.config);
+    const app = App.getApps().length ? App.getApp() : App.initializeApp(cfg);
+    const db = F.getFirestore(app);
+    const postId = box.dataset.postId;
+    const ref = F.doc(db, 'likes', postId);
+    const btn = box.querySelector('.bone-btn');
+    const num = box.querySelector('.num');
+    const note = box.querySelector('.bone-note');
+    const KEY = `bone:${postId}`;
+    let count = 0;
+    let pushed = false;
+    try {
+      pushed = localStorage.getItem(KEY) === '1';
+    } catch {}
+
+    const render = () => {
+      num.textContent = count.toLocaleString('ja-JP');
+      btn.setAttribute('aria-pressed', String(pushed));
+      btn.disabled = pushed;
+      if (pushed) note.textContent = 'ほね、ありがとう！';
+    };
+
+    try {
+      const snap = await F.getDoc(ref);
+      count = snap.exists() ? snap.data().count || 0 : 0;
+    } catch (e) {
+      console.error(e);
+    }
+    render();
+
+    btn.addEventListener('click', async () => {
+      if (pushed) return;
+      pushed = true;
+      count += 1;
+      render();
+      btn.classList.add('pop');
+      try {
+        localStorage.setItem(KEY, '1');
+      } catch {}
+      try {
+        await F.updateDoc(ref, { count: F.increment(1) });
+      } catch (e) {
+        if (e && e.code === 'not-found') {
+          try {
+            await F.setDoc(ref, { count: 1 });
+          } catch (e2) {
+            console.error(e2);
+          }
+        } else {
+          console.error(e);
+        }
+      }
+    });
+  }
+</script>
+
+<style>
+  .bone-box {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-top: 2.5rem;
+  }
+  .bone-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font: inherit;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    padding: 0.4rem 1rem 0.4rem 0.8rem;
+    cursor: pointer;
+  }
+  .bone-btn svg {
+    width: 34px;
+    height: 17px;
+    fill: #f5eedd;
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+  .bone-btn:hover:not(:disabled) svg {
+    fill: var(--amber);
+  }
+  .bone-btn[aria-pressed='true'] {
+    background: var(--amber);
+    color: #1b2130;
+    cursor: default;
+  }
+  .bone-btn[aria-pressed='true'] svg {
+    fill: #fff;
+  }
+  .bone-btn:disabled:not([aria-pressed='true']) {
+    opacity: 0.6;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+    min-width: 1.5ch;
+  }
+  .bone-note {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .pop svg {
+    animation: pop 0.4s ease-out;
+  }
+  @keyframes pop {
+    40% {
+      transform: scale(1.35) rotate(-12deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pop svg {
+      animation: none;
+    }
+  }
+</style>

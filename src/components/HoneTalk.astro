@@ -1,0 +1,61 @@
+---
+// ガイコツくんの日替わりひとこと（日本時間の日付で切り替わります）
+import { honeLines } from '../data/honeLines';
+const dayIndex = (d: Date) => Math.floor((d.getTime() + 9 * 3600 * 1000) / 86400000);
+const first = honeLines[dayIndex(new Date()) % honeLines.length];
+---
+
+<p class="hone-talk" data-lines={JSON.stringify(honeLines)}>
+  <span class="who">ガイコツくん</span>
+  <span class="line">{first}</span>
+</p>
+
+<script is:inline>
+  (() => {
+    const el = document.querySelector('.hone-talk');
+    if (!el) return;
+    const lines = JSON.parse(el.dataset.lines || '[]');
+    if (!lines.length) return;
+    const day = Math.floor((Date.now() + 9 * 3600 * 1000) / 86400000);
+    el.querySelector('.line').textContent = lines[day % lines.length];
+  })();
+</script>
+
+<style>
+  .hone-talk {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    max-width: 100%;
+    margin: 0.4rem 0 0 1.2rem;
+    padding: 0.6rem 1rem;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+  .hone-talk::before {
+    content: '';
+    position: absolute;
+    top: -11px;
+    left: 26px;
+    border: 9px solid transparent;
+    border-top: 0;
+    border-bottom: 11px solid var(--ink);
+  }
+  .hone-talk::after {
+    content: '';
+    position: absolute;
+    top: -7px;
+    left: 28px;
+    border: 7px solid transparent;
+    border-top: 0;
+    border-bottom: 8px solid var(--paper);
+  }
+  .who {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+</style>

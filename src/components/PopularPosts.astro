@@ -1,0 +1,111 @@
+---
+// 人気記事ランキング。GoatCounter の閲覧数を読み込んで、多い順に表示します。
+import { getCollection } from 'astro:content';
+import { GOATCOUNTER_CODE } from '../consts';
+import { url } from '../utils';
+
+interface Props {
+  limit?: number;
+}
+const { limit = 5 } = Astro.props;
+const posts = await getCollection('blog', ({ data }) => !data.draft);
+const data = posts.map((p) => ({ title: p.data.title, path: url(`/blog/${p.id}/`) }));
+---
+
+{
+  GOATCOUNTER_CODE && (
+    <section class="popular" data-code={GOATCOUNTER_CODE} data-limit={limit} data-posts={JSON.stringify(data)} hidden>
+      <h2>よく読まれている記事</h2>
+      <ol></ol>
+    </section>
+  )
+}
+
+<script is:inline>
+  (async () => {
+    const box = document.querySelector('.popular');
+    if (!box) return;
+    const code = box.dataset.code;
+    const posts = JSON.parse(box.dataset.posts || '[]');
+    const limit = Number(box.dataset.limit) || 5;
+    const counts = await Promise.all(
+      posts.map((p) =>
+        fetch(`https://${code}.goatcounter.com/counter/${encodeURIComponent(encodeURI(p.path))}.json`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => (d ? Number(String(d.count).replace(/[^0-9]/g, '')) || 0 : 0))
+          .catch(() => 0),
+      ),
+    );
+    const ranked = posts
+      .map((p, i) => ({ ...p, count: counts[i] }))
+      .filter((p) => p.count > 0)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, limit);
+    if (ranked.length === 0) return;
+    const ol = box.querySelector('ol');
+    for (const p of ranked) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = p.path;
+      a.textContent = p.title;
+      const n = document.createElement('span');
+      n.className = 'count';
+      n.textContent = `${p.count.toLocaleString('ja-JP')} 回`;
+      li.append(a, n);
+      ol.append(li);
+    }
+    box.hidden = false;
+  })();
+</script>
+
+<style>
+  .popular {
+    margin-top: 2.5rem;
+  }
+  .popular h2 {
+    font-size: 1rem;
+    color: var(--muted);
+    font-weight: 500;
+    margin: 0 0 0.5rem;
+  }
+  .popular ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: rank;
+  }
+  .popular :global(li) {
+    counter-increment: rank;
+    display: grid;
+    grid-template-columns: 2rem 1fr auto;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.7rem 0;
+    border-top: 1px solid var(--rule);
+  }
+  .popular :global(li:last-child) {
+    border-bottom: 1px solid var(--rule);
+  }
+  .popular :global(li)::before {
+    content: counter(rank);
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--amber-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .popular :global(a) {
+    font-weight: 700;
+    text-decoration: none;
+    line-height: 1.6;
+  }
+  .popular :global(a:hover) {
+    text-decoration: underline;
+    text-decoration-color: var(--amber);
+  }
+  .popular :global(.count) {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+</style>

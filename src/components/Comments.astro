@@ -60,12 +60,12 @@ const enabled = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
   const root = document.getElementById('comments');
   if (root) {
     const V = '12.19.0';
-    const [{ initializeApp }, A, F] = await Promise.all([
+    const [App, A, F] = await Promise.all([
       import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
       import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
       import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),
     ]);
-    const app = initializeApp(JSON.parse(root.dataset.config));
+    const app = App.getApps().length ? App.getApp() : App.initializeApp(JSON.parse(root.dataset.config));
     const auth = A.getAuth(app);
     auth.languageCode = 'ja';
     const db = F.getFirestore(app);

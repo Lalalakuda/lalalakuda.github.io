@@ -4,6 +4,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Wafer from '../components/Wafer.astro';
 import Banner from '../components/Banner.astro';
 import PostList from '../components/PostList.astro';
+import HoneTalk from '../components/HoneTalk.astro';
+import PopularPosts from '../components/PopularPosts.astro';
 import { url } from '../utils';
 
 const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
@@ -16,6 +18,7 @@ const latest = posts.slice(0, 5);
   <section class="wrap hero">
     <div class="hero-text">
       <h1><span class="visually-hidden">ほねやすめラララクダ</span><Banner /></h1>
+      <HoneTalk />
     </div>
     <figure class="hero-wafer">
       <Wafer lit={posts.length} label={`記事 ${posts.length} 本分のダイが点灯したウェハー`} />
@@ -27,6 +30,8 @@ const latest = posts.slice(0, 5);
     <h2 id="latest-heading">新しい記事</h2>
     <PostList posts={latest} />
     {posts.length > latest.length && <a class="more" href={url('/blog/')}>すべての記事を見る</a>}
+
+    <PopularPosts />
   </section>
 </BaseLayout>
 

@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Comments from '../../components/Comments.astro';
+import BoneButton from '../../components/BoneButton.astro';
 import { GOATCOUNTER_CODE } from '../../consts';
 import { url, formatDate } from '../../utils';
 
@@ -55,6 +56,8 @@ const { title, description, pubDate, updatedDate, tags } = post.data;
     <div class="prose">
       <Content />
     </div>
+
+    <BoneButton postId={post.id} />
 
     <Comments postId={post.id} />
 
