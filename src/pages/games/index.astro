@@ -1,0 +1,89 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { url } from '../../utils';
+---
+
+<BaseLayout title="ゲーム" description="ブラウザで遊べる自作ゲーム。シリコンウェハー工場など。">
+  <div class="wrap prose">
+    <h1>ゲーム</h1>
+    <p>自分で作ったゲームを置いています。インストールなしで、ブラウザからそのまま遊べます。</p>
+
+    <article class="game">
+      <a class="thumb" href={url('/games/wafer-factory/')}>
+        <img
+          src={url('/games/wafer-factory-thumb.png')}
+          alt="シリコンウェハー工場のゲーム画面"
+          width="640"
+          height="360"
+          loading="lazy"
+        />
+      </a>
+      <h2>シリコンウェハー工場</h2>
+      <p class="tagline">借金10億円、石ころ1個3円から。</p>
+      <p>
+        荒れ地で石を拾って売るところから始めて、ベルトコンベアで工場を広げ、ケイ石からポリシリコン、単結晶インゴット、そしてエピウェハーまで作り上げる工場ゲームです（全7章）。
+      </p>
+      <p>
+        <a class="play" href={url('/games/wafer-factory/')}>ブラウザで遊ぶ →</a>
+      </p>
+
+      <h3>操作</h3>
+      <ul>
+        <li>移動：WASD / 矢印キー</li>
+        <li>拾う・放り込む・調べる：E / スペース（会話はクリックでも進む）</li>
+        <li>建設モード：B（R で向き、ホイールや数字キーで建設物を切り替え）</li>
+        <li>設置 / 撤去：左クリック / 右クリック</li>
+        <li>一時停止メニュー：Esc</li>
+      </ul>
+
+      <h3>注意</h3>
+      <ul>
+        <li>パソコン（キーボードとマウス）向けです。スマホでは操作できません。</li>
+        <li>最初の読み込みは約15MBです。2回目からは速くなります。</li>
+        <li>セーブはこのブラウザの中に残ります。別のブラウザや端末には引き継がれません。シークレットウィンドウでは閉じると消えます。</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>
+
+<style>
+  h1 {
+    font-size: 1.75rem;
+    margin: 0 0 1.5rem;
+  }
+  .game {
+    margin-top: 2rem;
+  }
+  .thumb {
+    display: block;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    overflow: hidden;
+    line-height: 0;
+  }
+  .thumb img {
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+  }
+  .game h2 {
+    margin-top: 1.25rem;
+    margin-bottom: 0.25rem;
+  }
+  .tagline {
+    color: var(--muted);
+    margin-top: 0;
+  }
+  .game .play {
+    display: inline-block;
+    padding: 0.55rem 1.1rem;
+    border-radius: 6px;
+    background: var(--amber);
+    color: #1d1a12;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .game .play:hover {
+    filter: brightness(1.05);
+  }
+</style>

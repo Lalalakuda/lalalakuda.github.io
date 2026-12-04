@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>シリコンウェハー工場（ブラウザ版） | ほねやすめラララクダ</title>
+		<meta name="description" content="借金10億円を、石ころの出荷から返していく工場ゲーム。ブラウザでそのまま遊べます。">
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: #e6e8ec;
+	background-color: #111418;
+	overflow: hidden;
+	touch-action: none;
+	font-family: 'IBM Plex Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+/* 上の帯：読み込み中は出しておき、遊び始めたら隠す（マウスを上の端へ寄せると出る） */
+#bar {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 40px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 0 14px;
+	box-sizing: border-box;
+	background: rgba(17, 20, 24, 0.88);
+	border-bottom: 1px solid #2c323d;
+	z-index: 3;
+	font-size: 14px;
+	transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+#bar.hide {
+	transform: translateY(-100%);
+	opacity: 0;
+	pointer-events: none;
+}
+
+#bar a, #bar button {
+	color: #e6e8ec;
+	text-decoration: none;
+	font: inherit;
+}
+
+#bar a:hover {
+	color: #f0b93a;
+}
+
+#bar .title {
+	color: #9aa3b2;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+#bar button {
+	background: #222833;
+	border: 1px solid #343c49;
+	border-radius: 6px;
+	padding: 4px 12px;
+	cursor: pointer;
+}
+
+#bar button:hover {
+	border-color: #f0b93a;
+}
+
+#status {
+	position: absolute;
+	inset: 0;
+	background-color: #111418;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	gap: 18px;
+	visibility: hidden;
+	z-index: 2;
+	text-align: center;
+	padding: 0 24px;
+}
+
+#status h1 {
+	margin: 0;
+	font-size: clamp(26px, 5vw, 44px);
+	letter-spacing: 0.04em;
+}
+
+#status .sub {
+	margin: -8px 0 0;
+	color: #f0b93a;
+	font-size: 15px;
+}
+
+#status-meter {
+	width: min(420px, 80vw);
+	height: 10px;
+	border-radius: 999px;
+	background: #222833;
+	overflow: hidden;
+	display: none;
+}
+
+#status-meter span {
+	display: block;
+	height: 100%;
+	width: 0%;
+	background: #f0b93a;
+	transition: width 0.2s ease;
+}
+
+#status-text {
+	color: #9aa3b2;
+	font-size: 14px;
+	min-height: 1.5em;
+}
+
+#status .tips {
+	color: #9aa3b2;
+	font-size: 13px;
+	line-height: 1.8;
+	max-width: 30em;
+}
+
+#status-notice {
+	display: none;
+	background-color: #3a2a30;
+	border-radius: 8px;
+	border: 1px solid #9b3943;
+	color: #f0e0e0;
+	line-height: 1.6;
+	max-width: 32em;
+	padding: 14px 18px;
+}
+
+#mobile {
+	display: none;
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	background: #111418;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	gap: 16px;
+	padding: 0 28px;
+	text-align: center;
+	line-height: 1.8;
+}
+
+#mobile button, #mobile a {
+	font: inherit;
+	color: #111418;
+	background: #f0b93a;
+	border: 0;
+	border-radius: 8px;
+	padding: 8px 18px;
+	text-decoration: none;
+}
+
+#mobile a {
+	background: #222833;
+	color: #e6e8ec;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+		<script data-goatcounter="https://lalalakuda.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+	</head>
+	<body>
+		<canvas id="canvas" tabindex="0">
+			このブラウザでは遊べません（canvas に対応していません）。
+		</canvas>
+
+		<noscript>
+			JavaScript を有効にしてください。
+		</noscript>
+
+		<div id="bar">
+			<a href="/games/">← ほねやすめラララクダ</a>
+			<span class="title">シリコンウェハー工場（ブラウザ版）</span>
+			<button id="fullscreen" type="button">全画面</button>
+		</div>
+
+		<div id="status">
+			<h1>シリコンウェハー工場</h1>
+			<p class="sub">借金10億円、石ころ1個3円から</p>
+			<div id="status-meter"><span></span></div>
+			<div id="status-text">準備しています…</div>
+			<div id="status-notice"></div>
+			<p class="tips">パソコン（キーボードとマウス）で遊べます。<br>セーブはこのブラウザの中に自動で残ります。</p>
+		</div>
+
+		<div id="mobile">
+			<p>このゲームはキーボードとマウスで遊ぶ作りです。<br>スマホ・タブレットでは操作できません。</p>
+			<button id="mobile-go" type="button">それでも開く</button>
+			<a href="/games/">ゲームのページへ戻る</a>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1479664,"index.wasm":43699190},"focusCanvas":true,"gdextensionLibs":[]};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusMeter = document.getElementById('status-meter');
+	const statusBar = statusMeter.querySelector('span');
+	const statusText = document.getElementById('status-text');
+	const statusNotice = document.getElementById('status-notice');
+	const bar = document.getElementById('bar');
+	const canvas = document.getElementById('canvas');
+
+	let initializing = true;
+	let statusMode = '';
+
+	// 上の帯：遊んでいるあいだは隠し、マウスが上の端に来たら出す
+	let barTimer = 0;
+	function showBar(ms) {
+		bar.classList.remove('hide');
+		clearTimeout(barTimer);
+		if (!initializing && ms > 0) {
+			barTimer = setTimeout(() => bar.classList.add('hide'), ms);
+		}
+	}
+	window.addEventListener('mousemove', (e) => {
+		if (initializing) {
+			return;
+		}
+		if (e.clientY < 48) {
+			showBar(2500);
+		}
+	});
+
+	document.getElementById('fullscreen').addEventListener('click', () => {
+		const el = document.documentElement;
+		if (document.fullscreenElement) {
+			document.exitFullscreen();
+		} else if (el.requestFullscreen) {
+			el.requestFullscreen().catch(() => {});
+		}
+		canvas.focus();
+	});
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			showBar(3500);
+			canvas.focus();
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusMeter.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice('うまく起動できませんでした。\n' + err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice('うまく起動できませんでした。\n' + err);
+		} else {
+			setStatusNotice('うまく起動できませんでした。ページを読み込み直してみてください。');
+		}
+		statusText.textContent = '';
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	function start() {
+		const missing = Engine.getMissingFeatures({
+			threads: GODOT_THREADS_ENABLED,
+		});
+		if (missing.length !== 0) {
+			const missingMsg = 'このブラウザには、ゲームを動かすのに必要な機能がありません：\n';
+			displayFailureNotice(missingMsg + missing.join('\n') + '\n\nChrome・Edge・Firefox・Safari の新しい版で開いてください。');
+			return;
+		}
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					const pct = Math.min(100, Math.floor((current / total) * 100));
+					statusBar.style.width = pct + '%';
+					statusText.textContent = '読み込み中… ' + pct + '%';
+				} else {
+					statusText.textContent = '読み込み中…';
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+
+	// スマホ・タブレット（指だけで操作する端末）では、先に注意を出す
+	const touchOnly = window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
+	if (touchOnly) {
+		const m = document.getElementById('mobile');
+		m.style.display = 'flex';
+		document.getElementById('mobile-go').addEventListener('click', () => {
+			m.remove();
+			start();
+		});
+	} else {
+		start();
+	}
+}());
+		</script>
+	</body>
+</html>
+
