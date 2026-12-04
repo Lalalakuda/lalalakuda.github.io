@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Comments from '../components/Comments.astro';
 import { branches } from '../data/vacuumTree';
 import { url } from '../utils';
 import { fieldByBranch } from '../data/vacuumFields';
@@ -177,6 +178,8 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
         }
       </div>
     </section>
+
+    <Comments postId="vacuum-tree" />
   </div>
 </BaseLayout>
 
