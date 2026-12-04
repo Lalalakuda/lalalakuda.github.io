@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Comments from '../../components/Comments.astro';
 import { url } from '../../utils';
 ---
 
@@ -43,6 +44,10 @@ import { url } from '../../utils';
         <li>セーブはこのブラウザの中に残ります。別のブラウザや端末には引き継がれません。シークレットウィンドウでは閉じると消えます。</li>
       </ul>
     </article>
+  </div>
+
+  <div class="wrap">
+    <Comments postId="game-wafer-factory" />
   </div>
 </BaseLayout>
 

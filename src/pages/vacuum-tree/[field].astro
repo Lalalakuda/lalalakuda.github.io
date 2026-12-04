@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Comments from '../../components/Comments.astro';
 import { fields, type Field } from '../../data/vacuumFields';
 import { branches } from '../../data/vacuumTree';
 import { url } from '../../utils';
@@ -83,6 +84,8 @@ const href = (slug: string) => url(`/blog/${slug}/`);
         </section>
       )
     }
+
+    <Comments postId={`vacuum-tree-${field.slug}`} />
 
     <p class="back"><a href={url('/vacuum-tree/')}>← 真空技術の木にもどる</a></p>
   </div>

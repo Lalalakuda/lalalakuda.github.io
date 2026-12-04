@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Comments from '../../components/Comments.astro';
 import { url } from '../../utils';
 
 const classes = [
@@ -55,6 +56,8 @@ const classes = [
       <li><strong>Torr（トル）</strong>：昔から使われている圧力の単位。1 Torr ≈ 133.3 Pa です。</li>
       <li><strong>高さ</strong>：空の上にいくほど空気は薄くなります。国際宇宙ステーションの高さ（約400 km）は、ちょうど高真空〜超高真空のあたりです。</li>
     </ul>
+
+    <Comments postId="vacuum-tree-pressure" />
 
     <p class="back"><a href={url('/vacuum-tree/')}>← 真空技術の木にもどる</a></p>
   </div>
