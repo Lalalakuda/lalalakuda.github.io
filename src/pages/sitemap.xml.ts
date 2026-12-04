@@ -16,7 +16,6 @@ export const GET: APIRoute = async ({ site }) => {
     { path: '/', lastmod: latest ? new Date(latest) : undefined },
     { path: '/blog/', lastmod: latest ? new Date(latest) : undefined },
     { path: '/tags/' },
-    { path: '/about/' },
     { path: '/privacy/' },
     { path: '/vacuum-tree/' },
     { path: '/vacuum-tree/pressure/' },
