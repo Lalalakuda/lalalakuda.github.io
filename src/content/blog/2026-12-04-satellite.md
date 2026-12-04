@@ -5,7 +5,7 @@ pubDate: 2026-12-04T15:00:00+09:00
 tags: ["真空技術の木", "宇宙", "人工衛星"]
 ---
 
-> [真空技術の木](/vacuum-tree/) ＞ 宇宙 ＞ <strong>人工衛星</strong>
+> [真空技術の木](/vacuum-tree/) ＞ [宇宙](/vacuum-tree/space/) ＞ <strong>人工衛星</strong>
 
 これまでの記事では、地上の工場で、ポンプを使って<strong>真空をつくる</strong>話をしてきました。ところが、空のずっと上には、何もしなくても真空の世界が広がっています。<strong>宇宙</strong>です。
 

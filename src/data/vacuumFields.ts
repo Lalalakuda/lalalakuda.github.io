@@ -17,6 +17,7 @@ export interface Field {
   slug: string; // URL になる名前（/vacuum-tree/〇〇/）
   intro: string;
   products: Product[];
+  ref?: string; // ページ下の出典の説明（省略時は真空ポケットブックの説明）
 }
 
 export const fields: Field[] = [
@@ -158,6 +159,30 @@ export const fields: Field[] = [
         source: 'DIC(株) HP',
       },
     ],
+  },
+  {
+    branch: '宇宙',
+    slug: 'space',
+    intro:
+      '宇宙は、地上ではポンプでやっと届くほどの天然の真空。そこではたらく人工衛星も、真空技術でつくられ、真空の中で試されています。',
+    products: [
+      {
+        name: '人工衛星',
+        examples: '超小型衛星・CubeSat',
+        tech: ['薄膜加工'],
+        note: 'CPUやカメラ、太陽電池など、衛星の中身の部品の多くが、真空中の薄膜加工でつくられます。',
+        figures: ['cubesat'],
+        source: '中須賀真一「超小型衛星による新しい宇宙開発利用の展開」『計測と制御』63巻8号（2024）',
+      },
+      {
+        name: '宇宙環境試験',
+        examples: '熱真空試験（スペースチャンバー）',
+        tech: ['真空試験'],
+        note: '打ち上げ前に、宇宙に近い真空と温度を真空チャンバーの中につくり、衛星や部品が宇宙できちんと動くかを確かめます。',
+        figures: ['space-env'],
+      },
+    ],
+    ref: '人工衛星の内容は、中須賀真一「超小型衛星による新しい宇宙開発利用の展開」（『計測と制御』63巻8号、2024）をもとにしています。図はオリジナルで描きました。',
   },
 ];
 
