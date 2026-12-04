@@ -29,14 +29,24 @@ import { url } from '../../utils';
         </div>
       </div>
 
+      <section id="hl-picker" class="picker">
+        <div class="picker-head">
+          <h2><span class="n">1</span>何を入れる？</h2>
+          <div class="tabs" role="group" aria-label="材料の種類">
+            <button type="button" data-tab="pt" aria-pressed="true">元素（周期表）</button>
+            <button type="button" data-tab="cp" aria-pressed="false">化合物</button>
+          </div>
+        </div>
+        <div class="pt-scroll">
+          <div id="hl-ptable" class="ptable" aria-label="周期表"></div>
+        </div>
+        <div id="hl-compounds" class="compounds" hidden></div>
+        <p id="hl-matinfo" class="matinfo"></p>
+        <label class="show"><input type="checkbox" id="hl-show" /> 融点・沸点を先に見る</label>
+      </section>
+
       <div class="grid">
         <div class="controls">
-          <section>
-            <h2><span class="n">1</span>何を入れる？</h2>
-            <select id="hl-material" aria-label="材料"></select>
-            <p id="hl-matinfo" class="matinfo"></p>
-            <label class="show"><input type="checkbox" id="hl-show" /> 融点・沸点を先に見る</label>
-          </section>
 
           <section>
             <h2><span class="n">2</span>どの装置を使う？</h2>
@@ -184,7 +194,6 @@ import { url } from '../../utils';
     color: var(--paper);
     font-size: 0.85rem;
   }
-  select,
   input[type='number'] {
     font: inherit;
     color: var(--ink);
@@ -192,9 +201,6 @@ import { url } from '../../utils';
     border: 1px solid var(--rule);
     border-radius: 6px;
     padding: 0.45rem 0.6rem;
-  }
-  select {
-    width: 100%;
   }
   .matinfo {
     margin: 0.4rem 0 0.2rem;
@@ -314,6 +320,174 @@ import { url } from '../../utils';
   @media (max-width: 760px) {
     .grid {
       grid-template-columns: 1fr;
+    }
+  }
+
+  /* ---- 材料えらび（周期表・化合物） ---- */
+  .picker {
+    margin-bottom: 1.6rem;
+  }
+  .picker-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+  }
+  .picker h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1rem;
+    margin: 0;
+  }
+  .tabs {
+    display: inline-flex;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .tabs button {
+    font: inherit;
+    font-size: 0.85rem;
+    padding: 0.3rem 0.9rem;
+    border: 0;
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .tabs button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .pt-scroll {
+    overflow-x: auto;
+    padding-bottom: 0.3rem;
+  }
+  .ptable {
+    display: grid;
+    grid-template-columns: repeat(18, minmax(1.9rem, 1fr));
+    grid-template-rows: repeat(7, auto) 0.5rem repeat(2, auto);
+    gap: 3px;
+    min-width: 36rem;
+  }
+  .ptable :global(.pt-cell) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.6rem;
+    padding: 2px 1px;
+    border-radius: 4px;
+    font: inherit;
+    font-size: 0.8rem;
+    line-height: 1.1;
+    border: 1px solid transparent;
+    overflow: hidden;
+  }
+  .ptable :global(button.pt-cell) {
+    cursor: pointer;
+    color: #1c2430;
+    border-color: rgba(0, 0, 0, 0.12);
+  }
+  .ptable :global(.pt-cell b) {
+    font-size: 0.95rem;
+  }
+  .ptable :global(.pt-cell small) {
+    font-size: 0.52rem;
+    white-space: nowrap;
+    opacity: 0.8;
+  }
+  .ptable :global(.pt-none) {
+    color: var(--muted);
+    opacity: 0.45;
+    border: 1px dashed var(--rule);
+  }
+  .ptable :global(.pt-note) {
+    font-size: 0.55rem;
+    color: var(--muted);
+    border: 1px dotted var(--rule);
+  }
+  .picker :global(button[data-kind='metal']) {
+    background: #dfe3e8;
+  }
+  .picker :global(button[data-kind='ceramic']) {
+    background: #f1e9d8;
+  }
+  .picker :global(button[data-kind='chem']) {
+    background: #d6e9f7;
+  }
+  .picker :global(button[data-kind='gas']) {
+    background: #e6f0fa;
+  }
+  .picker :global(button[data-kind]:hover:not(:disabled)) {
+    border-color: var(--ink);
+  }
+  .picker :global(button[aria-pressed='true'][data-kind]) {
+    background: #e3a82b;
+    border-color: #8a5a00;
+    box-shadow: 0 0 0 2px #e3a82b55;
+  }
+  .picker :global(button.is-off:not([aria-pressed='true'])) {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  .compounds :global(h3) {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin: 0.6rem 0 0.35rem;
+  }
+  .compounds :global(.cp-list) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .compounds :global(.cp-chip) {
+    font: inherit;
+    font-size: 0.85rem;
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: baseline;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    color: #1c2430;
+    cursor: pointer;
+  }
+  .compounds :global(.cp-chip b) {
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0.75;
+  }
+  .matinfo {
+    font-weight: 600;
+  }
+
+  @media (max-width: 640px) {
+    .ptable {
+      min-width: 0;
+      gap: 2px;
+      grid-template-columns: repeat(18, minmax(0, 1fr));
+    }
+    .ptable :global(.pt-cell) {
+      min-height: 1.9rem;
+      font-size: 0.6rem;
+      border-radius: 3px;
+      padding: 0;
+    }
+    .ptable :global(.pt-cell b) {
+      font-size: 0.72rem;
+    }
+    .ptable :global(.pt-cell small) {
+      display: none;
+    }
+    .ptable :global(.pt-note) {
+      font-size: 0;
+    }
+    .ptable :global(.pt-note)::after {
+      content: '※';
+      font-size: 0.6rem;
     }
   }
 </style>

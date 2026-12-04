@@ -6,6 +6,22 @@ const KIND_LABEL = { metal: '金属・元素', ceramic: '酸化物・塩', chem:
 const BASE_COLOR = { metal: '#a3acb7', ceramic: '#ece7dc', chem: '#8fc3ea', gas: '#b9d6ee' };
 const NO_SOLID = new Set(['He']); // 1気圧では固体にならない
 
+// ---- 周期表の配置（行, 列）。6・7行目の3列目は「ランタノイド・アクチノイド」の案内マス ----
+const PT_ROWS = [
+  'H,,,,,,,,,,,,,,,,,He',
+  'Li,Be,,,,,,,,,,,B,C,N,O,F,Ne',
+  'Na,Mg,,,,,,,,,,,Al,Si,P,S,Cl,Ar',
+  'K,Ca,Sc,Ti,V,Cr,Mn,Fe,Co,Ni,Cu,Zn,Ga,Ge,As,Se,Br,Kr',
+  'Rb,Sr,Y,Zr,Nb,Mo,Tc,Ru,Rh,Pd,Ag,Cd,In,Sn,Sb,Te,I,Xe',
+  'Cs,Ba,*La,Hf,Ta,W,Re,Os,Ir,Pt,Au,Hg,Tl,Pb,Bi,Po,At,Rn',
+  'Fr,Ra,*Ac,Rf,Db,Sg,Bh,Hs,Mt,Ds,Rg,Cn,Nh,Fl,Mc,Lv,Ts,Og',
+  '',
+  ',,La,Ce,Pr,Nd,Pm,Sm,Eu,Gd,Tb,Dy,Ho,Er,Tm,Yb,Lu',
+  ',,Ac,Th,Pa,U,Np,Pu,Am,Cm,Bk,Cf,Es,Fm,Md,No,Lr',
+].map((r) => r.split(','));
+// 単体（元素1種類だけでできたもの）かどうか。オゾンは酸素の仲間だけど O₂ を「酸素」のマスにするので化合物欄へ
+const symbolOf = (m) => (/^[A-Z][a-z]?₂?$/.test(m.formula) ? m.formula.replace('₂', '') : null);
+
 const MISSIONS = [
   {
     id: 'si',
@@ -160,7 +176,6 @@ function glow(T) {
 export function init(root) {
   if (!root) return;
   const $ = (sel) => root.querySelector(sel);
-  const matSel = $('#hl-material');
   const devBox = $('#hl-devices');
   const range = $('#hl-range');
   const num = $('#hl-target');
@@ -185,24 +200,126 @@ export function init(root) {
   let anim = 0;
   let particles = [];
 
-  // ---- 材料の選択肢 ----
-  function fillMaterials(list) {
-    matSel.replaceChildren();
-    const groups = {};
-    for (const m of list) (groups[m.kind] ||= []).push(m);
+  // ---- 材料の選択肢（周期表＋化合物） ----
+  const picker = $('#hl-picker');
+  const ptBox = $('#hl-ptable');
+  const cpBox = $('#hl-compounds');
+  const tabBtns = root.querySelectorAll('[data-tab]');
+  const bySymbol = new Map();
+  for (const m of materials) {
+    const sym = symbolOf(m);
+    if (sym) bySymbol.set(sym, m);
+  }
+  const compounds = materials.filter((m) => !symbolOf(m));
+  const buttons = new Map(); // formula -> button
+  let selected = 'Fe';
+  let allowed = null; // null = 全部えらべる
+  let pickerLocked = false;
+
+  function pickBtn(m, cls, label) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.dataset.kind = m.kind;
+    b.title = `${m.name}（${m.formula}）`;
+    b.setAttribute('aria-label', b.title);
+    if (typeof label === 'string') b.textContent = label;
+    else b.append(...label);
+    b.addEventListener('click', () => {
+      if (pickerLocked || running) return;
+      setSelected(m.formula);
+      updateInfo();
+    });
+    buttons.set(m.formula, b);
+    return b;
+  }
+
+  function buildPicker() {
+    PT_ROWS.forEach((row, r) => {
+      row.forEach((sym, c) => {
+        if (!sym) return;
+        let cell;
+        if (sym.startsWith('*')) {
+          cell = document.createElement('span');
+          cell.className = 'pt-cell pt-note';
+          cell.textContent = sym === '*La' ? '57-71' : '89-103';
+        } else if (bySymbol.has(sym)) {
+          const m = bySymbol.get(sym);
+          const sy = document.createElement('b');
+          sy.textContent = sym;
+          const nm = document.createElement('small');
+          nm.textContent = m.name.replace(/（.*）/, '');
+          cell = pickBtn(m, 'pt-cell', [sy, nm]);
+        } else {
+          cell = document.createElement('span');
+          cell.className = 'pt-cell pt-none';
+          cell.textContent = sym;
+          cell.title = 'データなし';
+        }
+        cell.style.gridRow = String(r + 1);
+        cell.style.gridColumn = String(c + 1);
+        ptBox.append(cell);
+      });
+    });
     for (const kind of Object.keys(KIND_LABEL)) {
-      if (!groups[kind]) continue;
-      const og = document.createElement('optgroup');
-      og.label = KIND_LABEL[kind];
-      for (const m of groups[kind]) {
-        const o = document.createElement('option');
-        o.value = m.formula;
-        o.textContent = `${m.name}（${m.formula}）`;
-        og.append(o);
+      const list = compounds.filter((m) => m.kind === kind);
+      if (!list.length) continue;
+      const h = document.createElement('h3');
+      h.textContent = KIND_LABEL[kind];
+      const wrap = document.createElement('div');
+      wrap.className = 'cp-list';
+      for (const m of list) {
+        const f = document.createElement('b');
+        f.textContent = m.formula;
+        const nm = document.createElement('span');
+        nm.textContent = m.name;
+        wrap.append(pickBtn(m, 'cp-chip', [nm, f]));
       }
-      matSel.append(og);
+      cpBox.append(h, wrap);
     }
   }
+
+  function setTab(t) {
+    tabBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === t)));
+    ptBox.parentElement.hidden = t !== 'pt';
+    cpBox.hidden = t !== 'cp';
+  }
+  tabBtns.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  function refreshPicker() {
+    for (const [f, b] of buttons) {
+      const ok = !pickerLocked && (!allowed || allowed.has(f));
+      b.disabled = !ok && f !== selected;
+      b.classList.toggle('is-off', !ok);
+      b.setAttribute('aria-pressed', String(f === selected));
+    }
+    picker.classList.toggle('locked', pickerLocked);
+  }
+  function setSelected(f) {
+    selected = f;
+    const m = materials.find((x) => x.formula === f);
+    setTab(m && symbolOf(m) ? 'pt' : 'cp');
+    refreshPicker();
+  }
+  // 以前の <select> と同じ使い方ができるようにする小さな窓口
+  const matSel = {
+    get value() {
+      return selected;
+    },
+    set value(v) {
+      setSelected(v);
+    },
+    set disabled(v) {
+      pickerLocked = v;
+      refreshPicker();
+    },
+  };
+  function fillMaterials(list) {
+    allowed = list.length === materials.length ? null : new Set(list.map((m) => m.formula));
+    if (allowed && !allowed.has(selected)) selected = list[0].formula;
+    setSelected(selected);
+  }
+  buildPicker();
   const currentMat = () => materials.find((m) => m.formula === matSel.value);
 
   // ---- 装置の選択肢 ----
@@ -252,12 +369,11 @@ export function init(root) {
     const m = currentMat();
     if (!m) return;
     const room = phaseAt(m, ROOM);
-    matInfo.textContent = showAns.checked
+    matInfo.textContent = `${m.name}（${m.formula}）：` + (showAns.checked
       ? `融点 ${fmt(m.mp)} ／ 沸点 ${fmt(m.bp)}${NO_SOLID.has(m.formula) ? '（1気圧では固体にならない）' : ''}`
-      : `室温（${ROOM}℃）では${phaseName[room]}。融点と沸点は、やってみてのお楽しみ。`;
+      : `室温（${ROOM}℃）では${phaseName[room]}。融点と沸点は、やってみてのお楽しみ。`);
     if (!running) drawIdle();
   }
-  matSel.addEventListener('change', updateInfo);
   showAns.addEventListener('change', updateInfo);
 
   // ---- モード切り替え ----
