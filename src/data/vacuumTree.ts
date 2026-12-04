@@ -16,7 +16,7 @@ export interface Branch {
 // 左から右の順に枝が並びます
 export const branches: Branch[] = [
   { name: '建築・土木', fruits: [{ name: '真空断熱材', article: '2026-12-03-vacuum-insulation' }, { name: '真空ガラス', article: '2026-12-03-vacuum-glass' }] },
-  { name: '宇宙', fruits: [{ name: '人工衛星', article: '' }] },
+  { name: '宇宙', fruits: [{ name: '人工衛星', article: '2026-12-04-satellite' }] },
   { name: 'エネルギー', fruits: [{ name: '太陽電池', article: '' }, { name: '核融合', article: '' }] },
   { name: '原子力', fruits: [{ name: '粒子加速器', article: '' }, { name: '真空チャンバー', article: '' }, { name: '真空ポンプ', article: '2026-12-03-vacuum-pump' }] },
   { name: '新素材', fruits: [{ name: 'グラフェン', article: '2026-12-02-graphene' }, { name: 'カーボンナノチューブ', article: '' }, { name: 'DLC', article: '2026-12-02-dlc' }] },
