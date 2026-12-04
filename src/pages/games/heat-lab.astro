@@ -1,0 +1,319 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Comments from '../../components/Comments.astro';
+import { url } from '../../utils';
+---
+
+<BaseLayout
+  title="ほねやすめ加熱炉"
+  description="材料と装置を選んで、何℃まで加熱するかを決める。融点・沸点を体験できる加熱シミュレーション。"
+>
+  <div class="lab-page">
+    <p class="crumb"><a href={url('/games/')}>ゲーム</a></p>
+    <h1>ほねやすめ加熱炉</h1>
+    <p class="lead">材料を炉に入れて、何℃まで加熱（冷却）するかを決めよう。溶ける？ 沸騰する？ 融点と沸点を、自分の手で確かめるシミュレーションです。</p>
+
+    <!--LAB-->
+    <div id="lab" class="lab">
+      <div class="modes" role="group" aria-label="遊び方">
+        <button type="button" data-mode="free" aria-pressed="true">フリー実験</button>
+        <button type="button" data-mode="mission" aria-pressed="false">ミッション</button>
+      </div>
+
+      <div id="hl-missions" class="mission-box" hidden>
+        <div class="missions"></div>
+        <div id="hl-mission-info" class="mission-info" hidden>
+          <h3></h3>
+          <p class="text"></p>
+          <p class="hint"></p>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="controls">
+          <section>
+            <h2><span class="n">1</span>何を入れる？</h2>
+            <select id="hl-material" aria-label="材料"></select>
+            <p id="hl-matinfo" class="matinfo"></p>
+            <label class="show"><input type="checkbox" id="hl-show" /> 融点・沸点を先に見る</label>
+          </section>
+
+          <section>
+            <h2><span class="n">2</span>どの装置を使う？</h2>
+            <div id="hl-devices" class="devices"></div>
+          </section>
+
+          <section>
+            <h2><span class="n">3</span>何℃にする？</h2>
+            <div class="temp-row">
+              <input type="range" id="hl-range" aria-label="目標温度（スライダー）" />
+              <label class="num"><input type="number" id="hl-target" aria-label="目標温度" />℃</label>
+            </div>
+            <button type="button" id="hl-start" class="start">加熱スタート</button>
+          </section>
+        </div>
+
+        <div class="view">
+          <div class="readout">
+            <span>温度 <b id="hl-temp">25℃</b></span>
+            <span>状態 <b id="hl-state">固体</b></span>
+          </div>
+          <canvas id="hl-scene" class="scene" aria-label="炉の中の様子"></canvas>
+          <canvas id="hl-graph" class="graph" aria-label="温度の変化のグラフ"></canvas>
+          <div id="hl-result" class="result" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <!--/LAB-->
+
+    <section class="notes">
+      <h2>このシミュレーションについて</h2>
+      <ul>
+        <li>融点・沸点は、真空技術の資料にある「各種材料の融点と沸点（1気圧）」の値を使っています（全99種類）。</li>
+        <li>加熱のスピードや装置の値段はゲーム用の目安です。溶けている間・沸騰している間は温度が止まる様子（加熱曲線）を表しています。</li>
+        <li>実際の装置では、材料によって酸化したり、るつぼと反応したりします。ここでは考えていません。</li>
+      </ul>
+    </section>
+
+    <Comments postId="game-heat-lab" />
+  </div>
+</BaseLayout>
+
+<script>
+  import { init } from '../../scripts/heat-lab.js';
+  init(document.getElementById('lab'));
+</script>
+
+<style>
+  .lab-page {
+    width: 100%;
+    max-width: 64rem;
+    margin: 0 auto;
+    padding: 0 1rem;
+  }
+  .crumb {
+    margin: 0 0 0.3rem;
+    font-size: 0.9rem;
+  }
+  h1 {
+    font-size: 1.9rem;
+    margin: 0 0 0.5rem;
+  }
+  .lead {
+    margin: 0 0 1.5rem;
+    color: var(--muted);
+  }
+  .modes {
+    display: inline-flex;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+  .modes button,
+  .mission-btn {
+    font: inherit;
+    border: 0;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 0.45rem 1.1rem;
+    cursor: pointer;
+  }
+  .modes button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 700;
+  }
+  .mission-box {
+    margin-bottom: 1.2rem;
+  }
+  .missions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+  }
+  .mission-btn {
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    font-size: 0.9rem;
+  }
+  .mission-btn[aria-pressed='true'] {
+    border-color: var(--amber);
+    box-shadow: inset 0 0 0 2px var(--amber);
+    font-weight: 700;
+  }
+  .mission-info {
+    border-left: 4px solid var(--amber);
+    padding: 0.2rem 0 0.2rem 1rem;
+  }
+  .mission-info h3 {
+    margin: 0 0 0.2rem;
+    font-size: 1.05rem;
+  }
+  .mission-info p {
+    margin: 0.2rem 0;
+  }
+  .mission-info .hint {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .controls section {
+    margin-bottom: 1.4rem;
+  }
+  .controls h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1rem;
+    margin: 0 0 0.5rem;
+  }
+  .n {
+    display: inline-grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 0.85rem;
+  }
+  select,
+  input[type='number'] {
+    font: inherit;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.45rem 0.6rem;
+  }
+  select {
+    width: 100%;
+  }
+  .matinfo {
+    margin: 0.4rem 0 0.2rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .show {
+    font-size: 0.85rem;
+  }
+  .devices {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .devices :global(.dev) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.5rem;
+    align-items: center;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.92rem;
+  }
+  .devices :global(.dev span) {
+    grid-column: 2;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .devices :global(.dev:has(input:checked)) {
+    border-color: var(--amber);
+    box-shadow: inset 0 0 0 2px var(--amber);
+  }
+  .temp-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .temp-row input[type='range'] {
+    flex: 1;
+    accent-color: #e2ac2f;
+  }
+  .num input {
+    width: 6.5rem;
+    margin-right: 0.2rem;
+  }
+  .start {
+    margin-top: 0.8rem;
+    font: inherit;
+    font-weight: 700;
+    color: #1b2130;
+    background: var(--amber);
+    border: 0;
+    border-radius: 999px;
+    padding: 0.6rem 1.6rem;
+    cursor: pointer;
+  }
+  .start:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+  .readout {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.4rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .readout b {
+    color: var(--ink);
+    font-size: 1.3rem;
+    font-variant-numeric: tabular-nums;
+    margin-left: 0.3rem;
+  }
+  .scene {
+    display: block;
+    width: 100%;
+    height: 260px;
+  }
+  .graph {
+    display: block;
+    width: 100%;
+    height: 170px;
+    margin-top: 0.6rem;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+  }
+  .result :global(.res) {
+    margin-top: 0.8rem;
+    padding: 0.8rem 1rem;
+    border-radius: 10px;
+    background: var(--code-bg);
+  }
+  .result :global(.res p) {
+    margin: 0.2rem 0;
+    font-size: 0.95rem;
+  }
+  .result :global(.ok) {
+    font-weight: 700;
+    color: var(--amber-ink);
+    font-size: 1.1rem !important;
+  }
+  .result :global(.ng) {
+    font-weight: 700;
+    color: #c8343c;
+  }
+  .notes {
+    margin-top: 2.5rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .notes h2 {
+    font-size: 1rem;
+    color: var(--ink);
+  }
+  @media (max-width: 760px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -22,6 +22,7 @@ export const GET: APIRoute = async ({ site }) => {
     ...fields.map((f) => ({ path: `/vacuum-tree/${f.slug}/` })),
     { path: '/games/' },
     { path: '/games/wafer-factory/' },
+    { path: '/games/heat-lab/' },
     ...tags.map((t) => ({ path: `/tags/${t}/` })),
     ...posts.map((p) => ({ path: `/blog/${p.id}/`, lastmod: p.data.updatedDate ?? p.data.pubDate })),
   ];
