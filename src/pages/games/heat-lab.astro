@@ -53,6 +53,20 @@ import { url } from '../../utils';
             <div id="hl-devices" class="devices"></div>
           </section>
 
+          <section id="hl-pressure" class="pressure" hidden>
+            <h2><span class="n">＋</span>炉の中の圧力（水だけ）</h2>
+            <p class="pnote">空気を抜いたり、押しこめたりできます。</p>
+            <div class="presets">
+              <button type="button" data-p="1">高真空 1 Pa</button>
+              <button type="button" data-p="1000">真空ポンプ 1 kPa</button>
+              <button type="button" data-p="63000">富士山頂 約63 kPa</button>
+              <button type="button" data-p="atm">1気圧</button>
+              <button type="button" data-p="200000">圧力鍋 約200 kPa</button>
+            </div>
+            <input type="range" id="hl-prange" aria-label="圧力（スライダー、対数目盛り）" />
+            <p class="pout"><b id="hl-pout">1気圧</b></p>
+          </section>
+
           <section>
             <h2><span class="n">3</span>何℃にする？</h2>
             <div class="temp-row">
@@ -80,6 +94,7 @@ import { url } from '../../utils';
       <h2>このシミュレーションについて</h2>
       <ul>
         <li>融点・沸点は、真空技術の資料にある「各種材料の融点と沸点（1気圧）」の値を使っています（全99種類）。</li>
+        <li>水だけは炉の中の圧力を変えられます。沸点は「水の飽和蒸気圧」の表（JIS Z 8806）から求めています。圧力による融点の変化は小さいので、0℃のままにしています。</li>
         <li>加熱のスピードや装置の値段はゲーム用の目安です。溶けている間・沸騰している間は温度が止まる様子（加熱曲線）を表しています。</li>
         <li>実際の装置では、材料によって酸化したり、るつぼと反応したりします。ここでは考えていません。</li>
       </ul>
@@ -489,5 +504,45 @@ import { url } from '../../utils';
       content: '※';
       font-size: 0.6rem;
     }
+  }
+
+  /* ---- 圧力 ---- */
+  .pressure {
+    border: 1px dashed var(--rule);
+    border-radius: 8px;
+    padding: 0.7rem 0.8rem 0.5rem;
+  }
+  .pnote {
+    margin: 0 0 0.5rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-bottom: 0.5rem;
+  }
+  .presets button {
+    font: inherit;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .presets button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+  #hl-prange {
+    width: 100%;
+  }
+  .pout {
+    margin: 0.3rem 0 0;
+    font-size: 0.9rem;
   }
 </style>

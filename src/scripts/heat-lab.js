@@ -1,5 +1,5 @@
 // 「ほねやすめ加熱炉」の動き。材料・装置・目標温度を選んで、加熱（冷却）の様子をシミュレーションする。
-import { materials, devices } from '../data/meltBoil.js';
+import { materials, devices, waterVapor } from '../data/meltBoil.js';
 
 const ROOM = 25; // 室温
 const KIND_LABEL = { metal: '金属・元素', ceramic: '酸化物・塩', chem: '液体・薬品', gas: '常温で気体' };
@@ -60,6 +60,28 @@ const MISSIONS = [
     stars: (r) => (r.device.id === 'ln2' ? 3 : 2),
     hint: '窒素の沸点は −196℃。それ以下まで冷やせる装置は？',
   },
+  {
+    id: 'vacboil',
+    title: '真空で水を沸かせ',
+    text: '火を使わずに、室温（25℃）のまま水を沸騰させよう。炉の中の空気をポンプで抜いて、圧力を下げると……？',
+    material: 'H₂O',
+    pressure: true,
+    fixed: { device: 'plate', target: 25 },
+    check: (r) => r.phase === 'gas' || r.phase === 'boiling',
+    stars: (r) => (r.P >= 2000 ? 3 : 2),
+    hint: '25℃の水の飽和蒸気圧は 3.17 kPa。圧力をそれより下げると沸騰します。引きすぎず、ぎりぎりを狙うと★3。',
+  },
+  {
+    id: 'cooker',
+    title: '圧力鍋',
+    text: '水を 120℃ まで加熱しても、沸騰させずに液体のままにしたい。炉の中の圧力を何Paにする？',
+    material: 'H₂O',
+    pressure: true,
+    fixed: { device: 'plate', target: 120 },
+    check: (r) => r.phase === 'liquid',
+    stars: (r) => (r.P <= 300000 ? 3 : 2),
+    hint: '120℃の水の飽和蒸気圧は 198.7 kPa（約2気圧）。圧力をかけすぎると鍋が危ないので、ほどほどに。',
+  },
 ];
 
 const fmt = (t) => {
@@ -67,10 +89,44 @@ const fmt = (t) => {
   return `${v.toLocaleString('ja-JP', { maximumFractionDigits: 1 })}℃`;
 };
 const yen = (n) => `${n.toLocaleString('ja-JP')}円`;
-const phaseName = { solid: '固体', liquid: '液体', gas: '気体', melting: '固体と液体がまざった状態', boiling: '液体と気体がまざった状態' };
+const phaseName = { solid: '固体', liquid: '液体', gas: '気体', melting: '固体と液体がまざった状態', boiling: '液体と気体がまざった状態', subliming: '固体と気体がまざった状態' };
+
+// ---- 圧力（水だけ） ----
+const ATM = 101325; // 1気圧（Pa）
+const TRIPLE = 611; // これより低い圧力では、水は液体になれない（三重点）
+const LOG_ATM = Math.log10(ATM);
+// 圧力 P（Pa）で水が沸騰する温度。表の値を対数でつないで求める
+function waterBoilAt(P) {
+  const t = waterVapor;
+  if (P <= t[0][1]) return t[0][0];
+  if (P >= t[t.length - 1][1]) return t[t.length - 1][0];
+  for (let i = 1; i < t.length; i++) {
+    if (P <= t[i][1]) {
+      const [T0, P0] = t[i - 1];
+      const [T1, P1] = t[i];
+      const k = (Math.log(P) - Math.log(P0)) / (Math.log(P1) - Math.log(P0));
+      return Math.round((T0 + (T1 - T0) * k) * 10) / 10;
+    }
+  }
+  return 100;
+}
+function fmtP(P) {
+  const sig = (v) => Number(v.toPrecision(3)).toLocaleString('ja-JP', { maximumFractionDigits: 3 });
+  const main = P >= 1e6 ? `${sig(P / 1e6)} MPa` : P >= 1000 ? `${sig(P / 1000)} kPa` : `${sig(P)} Pa`;
+  const atm = P / ATM;
+  return atm >= 0.01 ? `${main}（約${sig(atm)}気圧）` : main;
+}
+// 圧力をかえたときの「その場での」融点・沸点
+function underPressure(mat, P) {
+  if (P == null || mat.formula !== 'H₂O') return mat;
+  const bp = waterBoilAt(P);
+  if (P < TRIPLE) return { ...mat, mp: bp, bp, sub: true, P };
+  return { ...mat, bp, P };
+}
 
 // 1気圧での状態
 function phaseAt(mat, T) {
+  if (mat.sub) return T > mat.bp ? 'gas' : T === mat.bp ? 'subliming' : 'solid';
   const solidOk = !NO_SOLID.has(mat.formula);
   if (T > mat.bp) return 'gas';
   if (T === mat.bp) return 'boiling';
@@ -93,6 +149,20 @@ function buildTimeline(mat, target) {
     T = to;
   };
   const hold = (kind, stop) => segs.push({ type: kind, at: T, dur: stop ? HOLD / 2 : HOLD, stop });
+  // 圧力を下げて、室温でも沸点を下回った（＝入れた瞬間に沸騰する）
+  if (mat.P != null && mat.bp <= ROOM) {
+    hold('boil', target === ROOM && mat.bp === ROOM);
+    if (target === ROOM) return segs;
+  }
+  if (mat.sub && target < ROOM) {
+    if (target <= mat.bp) {
+      ramp(mat.bp);
+      hold('deposit', target === mat.bp);
+      if (target === mat.bp) return segs;
+    }
+    ramp(target);
+    return segs;
+  }
   if (target >= ROOM) {
     if (solidOk && mat.mp > ROOM && target >= mat.mp) {
       ramp(mat.mp);
@@ -145,6 +215,7 @@ function mix(mat, T, hold, k) {
   if (hold === 'boil') return { T, liquid: 1 - k, gas: k };
   if (hold === 'condense') return { T, liquid: k, gas: 1 - k };
   if (hold === 'freeze') return { T, liquid: 1 - k, gas: 0 };
+  if (hold === 'deposit') return { T, liquid: 0, gas: 1 - k };
   if (T > mat.bp) return { T, liquid: 0, gas: 1 };
   if (T > mat.mp || !solidOk) return { T, liquid: 1, gas: 0 };
   return { T, liquid: 0, gas: 0 };
@@ -194,6 +265,7 @@ export function init(root) {
   const gctx = graph.getContext('2d');
 
   let mode = 'free';
+  let pressure = null; // null＝1気圧（表の値そのまま）
   let mission = null;
   let device = devices.find((d) => d.id === 'furnace');
   let running = false;
@@ -320,7 +392,49 @@ export function init(root) {
     setSelected(selected);
   }
   buildPicker();
-  const currentMat = () => materials.find((m) => m.formula === matSel.value);
+  const baseMat = () => materials.find((m) => m.formula === matSel.value);
+  const currentMat = () => underPressure(baseMat(), pressure);
+
+  // ---- 圧力（水を選んだときだけ） ----
+  const pBox = $('#hl-pressure');
+  const pRange = $('#hl-prange');
+  const pOut = $('#hl-pout');
+  pRange.min = '-2';
+  pRange.max = String(Math.log10(22100000).toFixed(2));
+  pRange.step = '0.01';
+  function syncPressure() {
+    const P = pressure ?? ATM;
+    pRange.value = String(Math.log10(P));
+    pOut.textContent = pressure == null ? `1気圧（${fmtP(ATM).replace(/（.*/, '')}）` : fmtP(P);
+    pBox.querySelectorAll('[data-p]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.p === 'atm' && pressure == null) || Number(b.dataset.p) === pressure)));
+  }
+  function setPressure(P) {
+    pressure = P;
+    syncPressure();
+    result.replaceChildren();
+    updateInfo();
+  }
+  pRange.addEventListener('input', () => {
+    const v = Number(pRange.value);
+    if (Math.abs(v - LOG_ATM) < 0.02) return setPressure(null);
+    const P = 10 ** v;
+    setPressure(Number(P.toPrecision(3)));
+  });
+  pBox.querySelectorAll('[data-p]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (running) return;
+      setPressure(b.dataset.p === 'atm' ? null : Number(b.dataset.p));
+    }),
+  );
+  function showPressureBox() {
+    const m = baseMat();
+    const on = !!m && m.formula === 'H₂O' && (mode === 'free' || !!(mission && mission.pressure));
+    pBox.hidden = !on;
+    if (!on && pressure != null) {
+      pressure = null;
+      syncPressure();
+    }
+  }
 
   // ---- 装置の選択肢 ----
   function fillDevices() {
@@ -366,11 +480,15 @@ export function init(root) {
   num.addEventListener('change', () => syncRange(false));
 
   function updateInfo() {
+    showPressureBox();
     const m = currentMat();
     if (!m) return;
-    const room = phaseAt(m, ROOM);
+    const room = phaseAt(baseMat(), ROOM);
+    const where = m.P != null ? 'この圧力では' : '';
     matInfo.textContent = `${m.name}（${m.formula}）：` + (showAns.checked
-      ? `融点 ${fmt(m.mp)} ／ 沸点 ${fmt(m.bp)}${NO_SOLID.has(m.formula) ? '（1気圧では固体にならない）' : ''}`
+      ? m.sub
+        ? `${where}液体になれません。${fmt(m.bp)} で、氷から直接気体になります（昇華）`
+        : `${where}融点 ${fmt(m.mp)} ／ 沸点 ${fmt(m.bp)}${NO_SOLID.has(m.formula) ? '（1気圧では固体にならない）' : ''}`
       : `室温（${ROOM}℃）では${phaseName[room]}。融点と沸点は、やってみてのお楽しみ。`);
     if (!running) drawIdle();
   }
@@ -384,6 +502,8 @@ export function init(root) {
     result.replaceChildren();
     if (m === 'free') {
       mission = null;
+      pressure = null;
+      syncPressure();
       missionInfo.hidden = true;
       fillMaterials(materials);
       matSel.disabled = false;
@@ -413,6 +533,8 @@ export function init(root) {
   }
   function pickMission(ms) {
     mission = ms;
+    pressure = null;
+    syncPressure();
     missionBox.querySelectorAll('.mission-btn').forEach((b, i) => b.setAttribute('aria-pressed', String(MISSIONS[i] === ms)));
     missionInfo.hidden = false;
     missionInfo.querySelector('h3').textContent = ms.title;
@@ -571,7 +693,7 @@ export function init(root) {
     const m = currentMat();
     if (!m) return;
     particles = [];
-    const p = phaseAt(m, ROOM);
+    const p = phaseAt(baseMat(), ROOM);
     const st = { T: ROOM, liquid: p === 'liquid' ? 1 : 0, gas: p === 'gas' ? 1 : 0 };
     drawScene(m, st, 0);
     stateOut.textContent = phaseName[p];
@@ -611,8 +733,11 @@ export function init(root) {
     // 融点・沸点の線（答えを表示しているときだけ）
     if (showAns.checked || (pts.length && !running)) {
       const marks = [];
-      if (!NO_SOLID.has(mat.formula)) marks.push(['融点', mat.mp]);
-      marks.push(['沸点', mat.bp]);
+      if (mat.sub) marks.push(['昇華点', mat.bp]);
+      else {
+        if (!NO_SOLID.has(mat.formula)) marks.push(['融点', mat.mp]);
+        marks.push(['沸点', mat.bp]);
+      }
       const close = marks.length === 2 && Math.abs(y(marks[0][1]) - y(marks[1][1])) < 16;
       for (const [name, v] of marks) {
         if (v < lo || v > hi) continue;
@@ -663,6 +788,8 @@ export function init(root) {
       stateOut.textContent =
         st.gas > 0 && st.gas < 1 && st.liquid > 0
           ? phaseName.boiling
+          : st.gas > 0 && st.gas < 1 && st.liquid === 0
+            ? phaseName.subliming
           : st.liquid > 0 && st.liquid < 1 && st.gas === 0 && st.T === mat.mp
             ? phaseName.melting
             : st.gas >= 1
@@ -699,7 +826,16 @@ export function init(root) {
     const lines = [];
     lines.push(`${mat.name} を ${fmt(target)} にした結果：${phaseName[phase]}`);
     const solidOk = !NO_SOLID.has(mat.formula);
-    if (phase === 'melting') lines.push(`ちょうど融点 ${fmt(mat.mp)}。溶けている途中で、固体と液体がまざっています。`);
+    if (mat.P != null) {
+      lines.push(`炉の中の圧力：${fmtP(mat.P)}。この圧力での水の${mat.sub ? '昇華点' : '沸点'}は ${fmt(mat.bp)}。`);
+      if (mat.bp <= ROOM) lines.push(`圧力が低いので、室温 ${ROOM}℃ のままでも沸騰しました。`);
+    }
+    if (mat.sub) {
+      if (phase === 'subliming') lines.push(`ちょうど ${fmt(mat.bp)}。気体が氷になっている途中です。`);
+      else if (target < ROOM)
+        lines.push(target <= mat.bp ? `この圧力では液体になれないので、気体からいきなり氷になりました（昇華）。` : `あと ${fmt(target - mat.bp)} 冷やすと、液体を通らずに氷になります。`);
+      lines.push(`圧力が 611 Pa（水の三重点）より低いと、水は液体でいられません。フリーズドライはこの性質を使っています。`);
+    } else if (phase === 'melting') lines.push(`ちょうど融点 ${fmt(mat.mp)}。溶けている途中で、固体と液体がまざっています。`);
     else if (phase === 'boiling') lines.push(`ちょうど沸点 ${fmt(mat.bp)}。液体と気体がまざっています。`);
     else if (target > ROOM) {
       if (solidOk && mat.mp > ROOM) lines.push(target >= mat.mp ? `融点 ${fmt(mat.mp)} を超えたので、溶けました。` : `融点は ${fmt(mat.mp)}。溶けるまで、あと ${fmt(mat.mp - target)} です。`);
@@ -714,7 +850,7 @@ export function init(root) {
     const box = document.createElement('div');
     box.className = 'res';
     if (mission) {
-      const r = { mat, target, phase, device };
+      const r = { mat, target, phase, device, P: mat.P ?? ATM };
       const ok = mission.check(r);
       const h = document.createElement('p');
       h.className = ok ? 'ok' : 'ng';
@@ -725,7 +861,16 @@ export function init(root) {
         if (s > best) localStorageSet(`hl-star-${mission.id}`, String(s));
         renderMissionList();
         missionBox.querySelectorAll('.mission-btn').forEach((b, i) => b.setAttribute('aria-pressed', String(MISSIONS[i] === mission)));
-        if (s < 3) lines.push(mission.id === 'boat' ? 'もっと融点に余裕のある金属なら★3。' : 'もっと安い装置でもできるかも？ ★3をねらおう。');
+        if (s < 3)
+          lines.push(
+            mission.id === 'boat'
+              ? 'もっと融点に余裕のある金属なら★3。'
+              : mission.id === 'vacboil'
+                ? '圧力を下げすぎかも。ぎりぎりを狙うと★3。'
+                : mission.id === 'cooker'
+                  ? '圧力をかけすぎかも。必要なぶんだけにすると★3。'
+                  : 'もっと安い装置でもできるかも？ ★3をねらおう。',
+          );
       } else {
         h.textContent = 'ミッション失敗……もう一度！';
       }
