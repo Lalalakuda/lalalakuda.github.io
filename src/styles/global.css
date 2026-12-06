@@ -180,3 +180,26 @@ a:hover {
   color: var(--muted);
   text-align: center;
 }
+/* ネタバレの折りたたみ（記事内の <details class="spoiler">） */
+details.spoiler {
+  margin: 2rem 0;
+  border: 2px dashed var(--rule);
+  border-radius: 10px;
+  padding: 0 1rem;
+}
+details.spoiler > summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.9rem 0;
+  list-style-position: inside;
+}
+details.spoiler > summary:hover {
+  text-decoration: underline;
+}
+details.spoiler[open] {
+  padding-bottom: 0.5rem;
+}
+details.spoiler[open] > summary {
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 0.5rem;
+}
