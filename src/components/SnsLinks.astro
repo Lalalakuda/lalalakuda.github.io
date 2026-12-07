@@ -1,0 +1,53 @@
+---
+import { LINKS } from '../consts';
+---
+
+<ul class="sns" aria-label="SNS">
+  {LINKS.x && (
+    <li>
+      <a href={LINKS.x} rel="me noopener" target="_blank">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.2 2.5h3.3l-7.2 8.2 8.5 10.8h-6.6l-5.2-6.7-5.9 6.7H1.8l7.7-8.8L1.3 2.5h6.8l4.7 6.1 5.4-6.1Zm-1.2 17.1h1.8L7.1 4.3H5.1L17 19.6Z" /></svg>
+        <span>X</span>
+      </a>
+    </li>
+  )}
+  {LINKS.youtube && (
+    <li>
+      <a href={LINKS.youtube} rel="me noopener" target="_blank">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.1V8.9l5.8 3.1-5.8 3.1Z" /></svg>
+        <span>YouTube</span>
+      </a>
+    </li>
+  )}
+</ul>
+
+<style>
+  .sns {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1rem 0 0;
+    padding: 0;
+  }
+  .sns a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.85rem;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .sns a:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .sns svg {
+    width: 1.05em;
+    height: 1.05em;
+  }
+</style>

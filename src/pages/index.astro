@@ -6,6 +6,7 @@ import Banner from '../components/Banner.astro';
 import PostList from '../components/PostList.astro';
 import HoneTalk from '../components/HoneTalk.astro';
 import PopularPosts from '../components/PopularPosts.astro';
+import SnsLinks from '../components/SnsLinks.astro';
 import { url } from '../utils';
 
 const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
@@ -19,6 +20,7 @@ const latest = posts.slice(0, 5);
     <div class="hero-text">
       <h1><span class="visually-hidden">ラララクダのほねやすめ処</span><Banner /></h1>
       <HoneTalk />
+      <SnsLinks />
     </div>
     <figure class="hero-wafer">
       <Wafer lit={posts.length} label={`記事 ${posts.length} 本分のダイが点灯したウェハー`} />

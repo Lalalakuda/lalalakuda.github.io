@@ -7,6 +7,9 @@ export const AUTHOR_NAME = 'ラララクダ';
 // 不要なリンクは空文字 '' にすると表示されません
 export const LINKS = {
   github: 'https://github.com/Lalalakuda',
+  x: 'https://x.com/lakudarigaku',
+  // チャンネルのURL（youtube.com/@○○）が分かったら差し替える。今はショート動画へのリンク
+  youtube: 'https://youtube.com/shorts/GW-MI9pjFKg',
 };
 
 // 訪問者カウンター（GoatCounter）。登録したコード（○○.goatcounter.com の ○○）を入れると有効になります
