@@ -8,8 +8,7 @@ export const AUTHOR_NAME = 'ラララクダ';
 export const LINKS = {
   github: 'https://github.com/Lalalakuda',
   x: 'https://x.com/lakudarigaku',
-  // チャンネルのURL（youtube.com/@○○）が分かったら差し替える。今はショート動画へのリンク
-  youtube: 'https://youtube.com/shorts/GW-MI9pjFKg',
+  youtube: 'https://www.youtube.com/@%E3%83%A9%E3%82%AF%E3%83%80%E7%90%86%E5%AD%A6', // @ラクダ理学
 };
 
 // 訪問者カウンター（GoatCounter）。登録したコード（○○.goatcounter.com の ○○）を入れると有効になります
