@@ -1,0 +1,186 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { LINKS } from '../../consts';
+import { getVideos } from '../../data/youtube';
+
+const videos = await getVideos();
+const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'long', day: 'numeric' });
+const shorts = videos.filter((v) => v.short);
+const longs = videos.filter((v) => !v.short);
+---
+
+<BaseLayout title="動画" description="YouTube チャンネル「ラクダ理学」に投稿した動画を、このサイトでそのまま見られます。">
+  <div class="wrap">
+    <h1>動画</h1>
+    <p class="lead">
+      YouTube チャンネル「<a href={LINKS.youtube} rel="noopener" target="_blank">ラクダ理学</a>」に投稿した動画です。サムネイルを押すと、このページの中で再生できます。
+    </p>
+
+    {videos.length === 0 && (
+      <p class="empty">
+        いまは動画の一覧を読み込めませんでした。
+        <a href={LINKS.youtube} rel="noopener" target="_blank">YouTube のチャンネル</a>から見てください。
+      </p>
+    )}
+
+    {longs.length > 0 && (
+      <section>
+        {shorts.length > 0 && <h2>動画</h2>}
+        <ul class="grid wide">
+          {longs.map((v) => (
+            <li>
+              <button class="yt" type="button" data-id={v.id} aria-label={`${v.title} を再生`}>
+                <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" />
+                <span class="play" aria-hidden="true" />
+              </button>
+              <p class="title">{v.title}</p>
+              <p class="date">{fmtDate(v.published)}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {shorts.length > 0 && (
+      <section>
+        {longs.length > 0 && <h2>ショート</h2>}
+        <ul class="grid tall">
+          {shorts.map((v) => (
+            <li>
+              <button class="yt" type="button" data-id={v.id} aria-label={`${v.title} を再生`}>
+                <img src={`https://i.ytimg.com/vi/${v.id}/oar2.jpg`} alt="" loading="lazy" data-fallback={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} />
+                <span class="play" aria-hidden="true" />
+              </button>
+              <p class="title">{v.title}</p>
+              <p class="date">{fmtDate(v.published)}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <p class="more">
+      <a href={LINKS.youtube} rel="noopener" target="_blank">チャンネル登録はこちら（YouTube）→</a>
+    </p>
+    <p class="note">
+      動画は YouTube のプライバシー強化モード（youtube-nocookie.com）で、押したときだけ読み込みます。新しい動画は、毎日1回このページに反映されます。
+    </p>
+  </div>
+</BaseLayout>
+
+<script>
+  // 押されるまで YouTube を読み込まない（ページが軽くなり、見ていない人の情報も送らない）
+  document.querySelectorAll<HTMLButtonElement>('button.yt').forEach((btn) => {
+    const img = btn.querySelector('img');
+    img?.addEventListener('error', () => {
+      if (img.dataset.fallback && img.src !== img.dataset.fallback) img.src = img.dataset.fallback;
+    });
+    btn.addEventListener('click', () => {
+      const f = document.createElement('iframe');
+      f.src = `https://www.youtube-nocookie.com/embed/${btn.dataset.id}?autoplay=1&rel=0&playsinline=1`;
+      f.title = btn.getAttribute('aria-label')?.replace(/ を再生$/, '') ?? 'YouTube 動画';
+      f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      f.allowFullscreen = true;
+      f.className = 'yt-frame';
+      btn.replaceWith(f);
+    });
+  });
+</script>
+
+<style>
+  .lead {
+    color: var(--muted);
+  }
+  .empty {
+    padding: 1rem;
+    border: 1px dashed var(--rule);
+    border-radius: 8px;
+  }
+  h2 {
+    margin-top: 2rem;
+  }
+  .grid {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 0;
+    display: grid;
+    gap: 1.4rem 1rem;
+  }
+  .grid.wide {
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  }
+  .grid.tall {
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  }
+  .yt,
+  .grid :global(.yt-frame) {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #111;
+  }
+  .wide .yt,
+  .wide :global(.yt-frame) {
+    aspect-ratio: 16 / 9;
+  }
+  .tall .yt,
+  .tall :global(.yt-frame) {
+    aspect-ratio: 9 / 16;
+  }
+  .yt {
+    position: relative;
+    padding: 0;
+    cursor: pointer;
+  }
+  .yt img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.2s;
+  }
+  .yt:hover img {
+    transform: scale(1.03);
+  }
+  .play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 3.4rem;
+    height: 2.4rem;
+    transform: translate(-50%, -50%);
+    background: rgba(220, 0, 0, 0.9);
+    border-radius: 12px;
+  }
+  .play::after {
+    content: '';
+    position: absolute;
+    left: 54%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    border-style: solid;
+    border-width: 0.5rem 0 0.5rem 0.85rem;
+    border-color: transparent transparent transparent #fff;
+  }
+  .title {
+    margin: 0.5rem 0 0.1rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .date {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .more {
+    margin-top: 2rem;
+    font-weight: 600;
+  }
+  .note {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+</style>

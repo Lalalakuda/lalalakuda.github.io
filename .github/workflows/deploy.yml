@@ -6,6 +6,9 @@ on:
     branches: [main]
   # GitHub の Actions タブから手動実行もできる
   workflow_dispatch:
+  # 毎日1回作り直して、YouTube の新しい動画を「動画」ページに反映する（日本時間 6:17）
+  schedule:
+    - cron: '17 21 * * *'
 
 permissions:
   contents: read
