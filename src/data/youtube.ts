@@ -10,7 +10,7 @@ export interface Video {
 }
 
 // チャンネルID（UC で始まる）。分かっていればここに書くと、ハンドルからの検索を省ける
-const CHANNEL_ID = '';
+const CHANNEL_ID = 'UC0cxGk2SlTSZ9PrAKVURZkw'; // ラクダ理学
 
 const decode = (s: string) =>
   s
