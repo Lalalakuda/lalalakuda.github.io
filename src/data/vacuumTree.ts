@@ -25,6 +25,6 @@ export const branches: Branch[] = [
   { name: '金属', fruits: [{ name: '加工技術', article: '' }, { name: '真空熱処理', article: '' }] },
   { name: 'セラミックス', fruits: [{ name: '真空焼結', article: '' }, { name: '石英るつぼ', article: '' }] },
   { name: '食品', fruits: [{ name: 'フリーズドライ', article: '' }, { name: '真空包装', article: '' }] },
-  { name: 'バイオ', fruits: [{ name: '電子顕微鏡', article: '' }] },
+  { name: 'バイオ', fruits: [{ name: '電子顕微鏡', article: '2026-12-15-electron-microscope' }] },
   { name: '医薬品', fruits: [{ name: 'ワクチン', article: '2026-12-10-vaccine' }, { name: '滅菌', article: '2026-12-10-sterilization' }, { name: '医療用DLC', article: '2026-12-10-dlc-medical' }] },
 ];
