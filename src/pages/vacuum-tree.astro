@@ -29,9 +29,12 @@ const layout = branches.map((branch, i) => {
   // 木の実は枝先のまわりに扇形に並べ、名前は外側に向けて置く
   const fruits = branch.fruits.map((fruit, j) => {
     const m = branch.fruits.length;
-    const a = ang + (j - (m - 1) / 2) * 0.62;
-    const x = end.x + 64 * Math.cos(a);
-    const y = end.y + 64 * Math.sin(a);
+    // 実が4つ以上の枝は、柄を長く・間を広くして、少し上向きに広げる
+    const many = m >= 4;
+    const a = ang + (many ? 0.1 : 0) + (j - (m - 1) / 2) * (many ? 0.72 : 0.62);
+    const r = many ? 80 : 64;
+    const x = end.x + r * Math.cos(a);
+    const y = end.y + r * Math.sin(a);
     const c = Math.cos(a);
     const label =
       c < -0.35

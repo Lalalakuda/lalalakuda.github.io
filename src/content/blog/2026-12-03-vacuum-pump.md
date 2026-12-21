@@ -5,7 +5,7 @@ pubDate: 2026-12-03T18:40:00+09:00
 tags: ["真空技術の木", "原子力", "真空ポンプ"]
 ---
 
-> [真空技術の木](/vacuum-tree/) ＞ 原子力 ＞ <strong>真空ポンプ</strong>
+> [真空技術の木](/vacuum-tree/) ＞ [原子力](/vacuum-tree/nuclear/) ＞ <strong>真空ポンプ</strong>
 
 これまでの記事に出てきたプラズマ、真空蒸着、真空断熱材。どれも、まず容器の中から空気を抜いて<strong>真空をつくる</strong>ところから始まります。その役目を担うのが<strong>真空ポンプ</strong>です。
 
