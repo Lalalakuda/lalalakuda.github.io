@@ -10,6 +10,46 @@ import { url } from '../../utils';
     <p>自分で作ったゲームを置いています。インストールなしで、ブラウザからそのまま遊べます。</p>
 
     <article class="game">
+      <a class="thumb" href={url('/games/wafer-factory-3d/')}>
+        <img
+          class="photo"
+          src={url('/games/wafer-factory-3d-thumb.jpg')}
+          alt="シリコンウェハー工場 3Dのゲーム画面。草原にシーメンス炉・CZ炉・アーク炉が並び、奥に滝が見える"
+          width="1280"
+          height="720"
+          loading="lazy"
+        />
+      </a>
+      <h2>シリコンウェハー工場 3D</h2>
+      <p class="tagline">借金10億円、石ころ1個3円から。こんどは3Dで。</p>
+      <p>
+        荒れ地で石を拾って売るところから始めて、精製、CZ炉での引き上げ、スライス、研磨、エピ成長まで、自分の足で歩きながら工場を作っていく3Dのゲームです（全7章）。視点は一人称と俯瞰を切り替えられます。装置ののぞき窓から、結晶が引き上がるようすや、ウェハーが洗われるようすも見られます。
+      </p>
+      <p>
+        <a class="play" href={url('/games/wafer-factory-3d/')}>ブラウザで遊ぶ →</a>
+      </p>
+
+      <h3>操作</h3>
+      <ul>
+        <li>移動：WASD / 矢印キー（Shift を押しながらで走る、Space で跳ぶ）</li>
+        <li>見回す：マウス</li>
+        <li>拾う・放り込む・会話を進める：E（長押しで続けて）</li>
+        <li>視点の切り替え：V（一人称 ⇄ 俯瞰。俯瞰ではホイールで寄る、右ドラッグで回す）</li>
+        <li>のぞき窓：C（装置の近くで）</li>
+        <li>建設モード：B（左クリックで置く、右クリックで撤去、R で向き、Tab でページ）</li>
+        <li>地図：M ／ 一時停止と設定：Esc</li>
+      </ul>
+
+      <h3>注意</h3>
+      <ul>
+        <li>パソコン（キーボードとマウス）向けです。スマホでは操作できません。</li>
+        <li>最初の読み込みは約21MBです。2回目からは速くなります。</li>
+        <li>3Dなので、下の2D版より重めです。動きが遅いときは画質が自動で下がります。Esc →「設定」でも変えられます。</li>
+        <li>セーブはこのブラウザの中に残ります。2D版のセーブとは別です。</li>
+      </ul>
+    </article>
+
+    <article class="game">
       <a class="thumb" href={url('/games/wafer-factory/')}>
         <img
           src={url('/games/wafer-factory-thumb.png')}
@@ -19,7 +59,7 @@ import { url } from '../../utils';
           loading="lazy"
         />
       </a>
-      <h2>シリコンウェハー工場</h2>
+      <h2>シリコンウェハー工場（2D版）</h2>
       <p class="tagline">借金10億円、石ころ1個3円から。</p>
       <p>
         荒れ地で石を拾って売るところから始めて、ベルトコンベアで工場を広げ、ケイ石からポリシリコン、単結晶インゴット、そしてエピウェハーまで作り上げる工場ゲームです（全7章）。
@@ -82,6 +122,9 @@ import { url } from '../../utils';
     width: 100%;
     height: auto;
     image-rendering: pixelated;
+  }
+  .thumb img.photo {
+    image-rendering: auto;
   }
   .game h2 {
     margin-top: 1.25rem;
