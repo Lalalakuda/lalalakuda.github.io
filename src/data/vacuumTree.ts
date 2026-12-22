@@ -19,7 +19,7 @@ export const branches: Branch[] = [
   { name: '宇宙', fruits: [{ name: '人工衛星', article: '2026-12-04-satellite' }] },
   { name: 'エネルギー', fruits: [{ name: '太陽電池', article: '2026-12-04-solar-cell' }, { name: '核融合', article: '2026-12-04-fusion' }] },
   { name: '原子力', fruits: [{ name: '粒子加速器', article: '2026-12-21-accelerator' }, { name: 'SPring-8', article: '2026-12-21-spring8' }, { name: '真空チャンバー', article: '2026-12-21-vacuum-chamber' }, { name: '真空ポンプ', article: '2026-12-03-vacuum-pump' }] },
-  { name: '半導体', fruits: [{ name: 'ウェハ', article: '' }, { name: '単結晶引き上げ', article: '' }, { name: 'エピタキシャル成長', article: '' }, { name: 'プラズマ', article: '2026-12-02-plasma' }, { name: 'スパッタ成膜', article: '' }] },
+  { name: '半導体', fruits: [{ name: 'ウェハ', article: '2026-12-22-wafer' }, { name: '単結晶引き上げ', article: '2026-12-22-cz-crystal' }, { name: 'エピタキシャル成長', article: '2026-12-22-epitaxy' }, { name: 'プラズマ', article: '2026-12-02-plasma' }, { name: 'スパッタ成膜', article: '2026-12-22-sputtering' }] },
   { name: '新素材', fruits: [{ name: 'DLC', article: '2026-12-02-dlc' }, { name: 'カーボンナノチューブ', article: '2026-12-08-cnt' }, { name: 'グラフェン', article: '2026-12-02-graphene' }] },
   { name: '電子材料', fruits: [{ name: 'パソコン', article: '2026-12-08-pc' }, { name: 'ディスプレイ', article: '2026-12-08-display' }] },
   { name: '金属', fruits: [{ name: '加工技術', article: '' }, { name: '真空熱処理', article: '' }] },
