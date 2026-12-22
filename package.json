@@ -13,6 +13,10 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.3.0"
+    "astro": "^7.3.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0"
   }
 }

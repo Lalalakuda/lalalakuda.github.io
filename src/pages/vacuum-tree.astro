@@ -53,8 +53,20 @@ const href = (slug: string) => url(`/blog/${slug}/`);
 let order = 0;
 const fruitIndex = layout.map((b) => b.fruits.map(() => order++));
 const fullView = `-90 0 ${W + 180} ${H}`;
-const budX = cx;
-const budY = trunkBottom - 6;
+// 3D版に渡すデータ
+const tree3dData = JSON.stringify({
+  model: url('/models/vacuum-tree.glb'),
+  sounds: url('/sounds/'),
+  pressure: url('/vacuum-tree/pressure/'),
+  branches: branches.map((b) => {
+    const f = fieldByBranch(b.name);
+    return {
+      name: b.name,
+      field: f ? url(`/vacuum-tree/${f.slug}/`) : null,
+      fruits: b.fruits.map((fr) => ({ name: fr.name, href: fr.article ? href(fr.article) : null })),
+    };
+  }),
+});
 const total = branches.reduce((s, b) => s + b.fruits.length, 0);
 const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).length, 0);
 ---
@@ -68,11 +80,14 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
     </p>
     <p class="status">記事あり {written} ／ 全 {total} 個の木の実</p>
 
-    <figure class="tree" id="tree-stage" data-full={fullView} data-bud={`${budX} ${budY}`}>
-      <script is:inline>
-        // 動きを減らす設定でなければ、最初はつぼみだけにする（チラつき防止のため、ここですぐ実行）
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.getElementById('tree-stage').classList.add('anim');
-      </script>
+    <figure class="tree3d" id="tree3d" data-tree={tree3dData} hidden>
+      <div class="stage3d"></div>
+      <p class="hint3d">つぼみをタップして、水をあげよう</p>
+      <p class="help3d" hidden>ドラッグで木を回せます。木の実をタップすると記事へ</p>
+      <button type="button" class="skip3d">スキップ ▶</button>
+    </figure>
+
+    <figure class="tree" id="tree-2d">
       <svg viewBox={fullView} role="img" aria-labelledby="tree-title">
         <title id="tree-title">真空技術を幹に、12の産業へ枝分かれし、その先にさまざまな技術が実っている木の図</title>
 
@@ -173,46 +188,25 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
           )
         }
 
-        <!-- つぼみ（クリックで水やりが始まる） -->
-        <g class="bud" role="button" tabindex="0" aria-label="つぼみに水をあげて、木を育てる" style={`transform-origin:${budX}px ${budY + 6}px`}>
-          <ellipse class="soil" cx={budX} cy={budY + 8} rx="46" ry="9"></ellipse>
-          <path class="bud-stem" d={`M${budX} ${budY + 6} C${budX - 3} ${budY - 10} ${budX + 3} ${budY - 22} ${budX} ${budY - 34}`}></path>
-          <path class="bud-leaf" d={`M${budX} ${budY - 12} C${budX - 10} ${budY - 26} ${budX - 26} ${budY - 22} ${budX - 30} ${budY - 16} C${budX - 22} ${budY - 8} ${budX - 8} ${budY - 6} ${budX} ${budY - 12} Z`}></path>
-          <path class="bud-leaf" d={`M${budX} ${budY - 18} C${budX + 10} ${budY - 32} ${budX + 26} ${budY - 28} ${budX + 30} ${budY - 22} C${budX + 22} ${budY - 14} ${budX + 8} ${budY - 12} ${budX} ${budY - 18} Z`}></path>
-          <path class="bud-head" d={`M${budX} ${budY - 66} C${budX + 13} ${budY - 52} ${budX + 15} ${budY - 38} ${budX} ${budY - 32} C${budX - 15} ${budY - 38} ${budX - 13} ${budY - 52} ${budX} ${budY - 66} Z`}></path>
-          <circle class="bud-hit" cx={budX} cy={budY - 30} r="50"></circle>
-        </g>
-
-        <!-- じょうろと水 -->
-        <g class="can-pos" style={`transform:translate(${budX + 38}px, ${budY - 118}px)`} aria-hidden="true">
-          <g class="can">
-            <g class="can-tilt">
-              <path class="can-handle" d="M44 -6 C70 -30 92 -6 80 22"></path>
-              <rect class="can-body" x="34" y="-4" width="54" height="46" rx="8"></rect>
-              <path class="can-spout" d="M38 30 L4 2"></path>
-              <rect class="can-rose" x="-6" y="-8" width="14" height="16" rx="4" transform="rotate(-40 1 0)"></rect>
-              <rect class="can-band" x="34" y="10" width="54" height="7"></rect>
-            </g>
-          </g>
-        </g>
-        <g class="drops" aria-hidden="true">
-          {[0, 1, 2, 3, 4, 5, 6].map((k) => (
-            <ellipse
-              cx={budX + 26 - (k % 4) * 9}
-              cy={budY - 104}
-              rx="2.6"
-              ry="5"
-              style={`animation-delay:${(k * 0.13).toFixed(2)}s`}
-            ></ellipse>
-          ))}
-        </g>
       </svg>
-      <button type="button" class="skip" hidden>スキップ ▶</button>
       <figcaption>
         <span class="key ripe-key"></span>記事あり（クリックで読めます）
         <span class="key unripe-key"></span>準備中
       </figcaption>
     </figure>
+    <script is:inline>
+      // WebGL が使えるときだけ 3D 版を出し、使えないときは下の平面の木を出す
+      (() => {
+        try {
+          const c = document.createElement('canvas');
+          if (!(c.getContext('webgl2') || c.getContext('webgl'))) return;
+        } catch (e) {
+          return;
+        }
+        document.getElementById('tree3d').hidden = false;
+        document.getElementById('tree-2d').hidden = true;
+      })();
+    </script>
 
     <!-- スマホや読み上げ用の一覧 -->
     <section class="list" aria-labelledby="list-title">
@@ -238,173 +232,9 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
 </BaseLayout>
 
 <script>
-  const stage = document.getElementById('tree-stage');
-  if (stage && stage.classList.contains('anim')) {
-    const svg = stage.querySelector('svg')!;
-    const bud = stage.querySelector<SVGGElement>('.bud')!;
-    const skipBtn = stage.querySelector<HTMLButtonElement>('.skip')!;
-    const pops = [...stage.querySelectorAll<SVGGElement>('.pop')].sort((a, b) => Number(a.dataset.i) - Number(b.dataset.i));
-    const stems = [...stage.querySelectorAll<SVGLineElement>('.stems line')];
-    const full = stage.dataset.full!.split(' ').map(Number);
-    const [bx, by] = stage.dataset.bud!.split(' ').map(Number);
-    // つぼみのまわりを大きく見せる（全体と同じ縦横比）
-    const zw = full[2] / 2.6;
-    const zh = full[3] / 2.6;
-    const zoom = [bx - zw / 2, by - zh * 0.6, zw, zh];
-    const setView = (v: number[]) => svg.setAttribute('viewBox', v.map((x) => x.toFixed(1)).join(' '));
-
-    let timers: number[] = [];
-    let raf = 0;
-    let finished = false;
-    const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
-
-    // ---- 効果音 ----
-    // public/sounds/ に water.mp3・pon.mp3 があればそれを使い、なければブラウザの中で音をつくる
-    let ctx: AudioContext | null = null;
-    const files: Record<string, AudioBuffer | null> = {};
-    const loadSound = async (name: string) => {
-      try {
-        const r = await fetch(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/sounds/${name}.mp3`);
-        if (!r.ok) throw 0;
-        files[name] = await ctx!.decodeAudioData(await r.arrayBuffer());
-      } catch {
-        files[name] = null;
-      }
-    };
-    const playFile = (name: string, rate = 1, vol = 1) => {
-      const buf = files[name];
-      if (!ctx || !buf) return false;
-      const src = ctx.createBufferSource();
-      const g = ctx.createGain();
-      src.buffer = buf;
-      src.playbackRate.value = rate;
-      g.gain.value = vol;
-      src.connect(g).connect(ctx.destination);
-      src.start();
-      return true;
-    };
-    const pon = (k: number) => {
-      const rate = 0.9 + ((k * 7) % 5) * 0.06;
-      if (playFile('pon', rate, 0.8) || !ctx) return;
-      const t = ctx.currentTime;
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(420 * rate, t);
-      o.frequency.exponentialRampToValueAtTime(900 * rate, t + 0.06);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.35, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      o.connect(g).connect(ctx.destination);
-      o.start(t);
-      o.stop(t + 0.18);
-    };
-    const water = (sec: number) => {
-      if (playFile('water', 1, 0.9) || !ctx) return;
-      const t = ctx.currentTime;
-      const len = Math.floor(ctx.sampleRate * sec);
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(i / 900));
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      const f = ctx.createBiquadFilter();
-      f.type = 'bandpass';
-      f.frequency.value = 2400;
-      f.Q.value = 0.8;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.18, t + 0.25);
-      g.gain.setValueAtTime(0.18, t + sec - 0.4);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + sec);
-      src.connect(f).connect(g).connect(ctx.destination);
-      src.start(t);
-    };
-
-    // ---- 流れ ----
-    const zoomOut = (ms: number) => {
-      const t0 = performance.now();
-      const step = (now: number) => {
-        const p = Math.min(1, (now - t0) / ms);
-        const e = 1 - Math.pow(1 - p, 3);
-        setView(zoom.map((z, i) => z + (full[i] - z) * e));
-        if (p < 1) raf = requestAnimationFrame(step);
-      };
-      raf = requestAnimationFrame(step);
-    };
-
-    const finish = (instant: boolean) => {
-      if (finished) return;
-      finished = true;
-      timers.forEach(clearTimeout);
-      timers = [];
-      cancelAnimationFrame(raf);
-      if (instant) stage.classList.add('instant');
-      stage.classList.remove('stage-bud', 'stage-water', 'pouring');
-      stage.classList.add('grown', 'labels', 'can-leave');
-      setView(full);
-      pops.forEach((p) => p.classList.add('on'));
-      stems.forEach((s) => s.classList.add('on'));
-      skipBtn.hidden = true;
-      if (instant) {
-        requestAnimationFrame(() => {
-          stage.classList.remove('instant');
-          stage.classList.add('done');
-        });
-      } else {
-        stage.classList.add('done');
-      }
-    };
-
-    const grow = () => {
-      stage.classList.remove('stage-water');
-      stage.classList.add('grown');
-      zoomOut(2600);
-      later(2300, () => stage.classList.add('labels'));
-      // 育ちきったら、実が次々に
-      const startPop = 2700;
-      const gap = 110;
-      pops.forEach((p, k) => {
-        later(startPop + k * gap, () => {
-          p.classList.add('on');
-          stems.find((s) => s.dataset.i === p.dataset.i)?.classList.add('on');
-          pon(k);
-        });
-      });
-      later(startPop + pops.length * gap + 300, () => finish(false));
-    };
-
-    const start = () => {
-      if (!stage.classList.contains('stage-bud')) return;
-      ctx = ctx ?? new (window.AudioContext || (window as any).webkitAudioContext)();
-      ctx.resume();
-      loadSound('water');
-      loadSound('pon');
-      stage.classList.remove('stage-bud');
-      stage.classList.add('stage-water');
-      later(700, () => {
-        stage.classList.add('pouring');
-        water(1.9);
-      });
-      later(2600, () => {
-        stage.classList.remove('pouring');
-        stage.classList.add('can-leave');
-      });
-      later(3000, grow);
-    };
-
-    stage.classList.add('stage-bud');
-    setView(zoom);
-    skipBtn.hidden = false;
-    bud.addEventListener('click', start);
-    bud.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        start();
-      }
-    });
-    skipBtn.addEventListener('click', () => finish(true));
-  }
+  import { startTree3d } from '../scripts/tree3d';
+  const el = document.getElementById('tree3d');
+  if (el && !el.hidden) startTree3d(el);
 </script>
 
 <style>
@@ -596,225 +426,48 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
     color: var(--muted);
   }
 
-  /* ---- 育つアニメーション ---- */
-  .bud,
-  .can-pos,
-  .drops {
-    display: none;
+  /* ---- 3D版 ---- */
+  .tree3d {
+    position: relative;
+    margin: 0;
   }
-  .anim .bud,
-  .anim .can-pos,
-  .anim .drops {
-    display: inline;
+  .stage3d {
+    position: relative;
+    width: 100%;
+    height: min(78vh, 680px);
+    min-height: 420px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 35%, #f6f9f2 0%, #e4eedc 70%, #d6e6cc 100%);
+    touch-action: none;
   }
-  .soil {
-    fill: #a68a6d;
-    opacity: 0.55;
-  }
-  .bud-stem {
-    fill: none;
-    stroke: #4f8a3c;
-    stroke-width: 4;
-    stroke-linecap: round;
-  }
-  .bud-leaf {
-    fill: #6bb04f;
-  }
-  .bud-head {
-    fill: #e8a23a;
-    stroke: #b06f12;
-    stroke-width: 2;
-  }
-  .bud-hit {
-    fill: transparent;
-  }
-  .bud {
-    cursor: pointer;
-    transform-box: view-box;
-    transition: transform 0.6s ease, opacity 0.6s ease;
-  }
-  .bud:focus {
-    outline: none;
-  }
-  .anim.stage-bud .bud {
-    animation: bud-breathe 1.6s ease-in-out infinite;
-  }
-  .bud:focus-visible .bud-head {
-    stroke-width: 4;
-  }
-  @keyframes bud-breathe {
-    50% {
-      transform: scale(1.08);
-    }
-  }
-  .anim.stage-water .bud {
-    animation: bud-drink 0.5s ease-in-out 3;
-  }
-  @keyframes bud-drink {
-    50% {
-      transform: scale(1.04, 0.95);
-    }
-  }
-  .anim.grown .bud {
-    transform: scale(1.6);
-    opacity: 0;
+  .hint3d,
+  .help3d {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 0.3rem 0.9rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.85);
+    color: #3b3025;
+    font-size: 0.85rem;
     pointer-events: none;
-  }
-  .can-body,
-  .can-rose {
-    fill: #4dabf7;
-    stroke: #1971c2;
-    stroke-width: 2.5;
-  }
-  .can-band {
-    fill: #1971c2;
-    opacity: 0.35;
-  }
-  .can-handle,
-  .can-spout {
-    fill: none;
-    stroke: #1971c2;
-    stroke-width: 7;
-    stroke-linecap: round;
-  }
-  .can {
-    opacity: 0;
-    transform: translateX(140px);
-    transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.5s ease;
-  }
-  .can-tilt {
-    transform-box: fill-box;
-    transform-origin: 70% 40%;
-    transition: transform 0.5s ease;
-  }
-  .anim.stage-water .can {
-    opacity: 1;
-    transform: none;
-  }
-  .anim.pouring .can-tilt {
-    transform: rotate(-28deg);
-  }
-  .anim.can-leave .can {
-    opacity: 0;
-    transform: translate(160px, -40px);
-  }
-  .drops ellipse {
-    fill: #74c0fc;
-    opacity: 0;
-  }
-  .anim.pouring .drops ellipse {
-    animation: drop 0.55s linear infinite;
-  }
-  @keyframes drop {
-    0% {
-      transform: translate(0, 0);
-      opacity: 0;
-    }
-    15% {
-      opacity: 1;
-    }
-    100% {
-      transform: translate(-6px, 58px);
-      opacity: 0.2;
-    }
-  }
-  /* 木のパーツは、育つまで隠しておく */
-  .anim .canopy {
-    transform-box: view-box;
-    transform-origin: 500px 520px;
-    transform: scale(0);
-    opacity: 0;
-    transition: transform 1.6s cubic-bezier(0.2, 0.8, 0.3, 1.05) 0.9s, opacity 0.8s ease 0.9s;
-  }
-  .anim .trunk-grow {
-    transform-box: view-box;
-    transform: scaleY(0);
-    transition: transform 1.1s cubic-bezier(0.3, 0.7, 0.3, 1);
-  }
-  .anim .branches path {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    transition-property: stroke-dashoffset;
-    transition-duration: 1.3s;
-    transition-timing-function: ease-out;
-  }
-  .anim .branch-label {
-    opacity: 0;
+    max-width: 90%;
+    text-align: center;
     transition: opacity 0.6s ease;
   }
-  .anim .stems line {
+  .hint3d {
+    bottom: 1rem;
+  }
+  .help3d {
+    top: 0.8rem;
+  }
+  .hint3d.gone,
+  .help3d.gone {
     opacity: 0;
-    transition: opacity 0.2s ease;
   }
-  .anim .pop {
-    transform-box: view-box;
-    transform: scale(0);
-  }
-  .anim.grown .canopy {
-    transform: none;
-    opacity: 1;
-  }
-  .anim.grown .trunk-grow {
-    transform: none;
-  }
-  .anim.grown .branches path {
-    stroke-dashoffset: 0;
-  }
-  .anim.labels .branch-label {
-    opacity: 1;
-  }
-  .anim .stems line.on {
-    opacity: 1;
-  }
-  .anim .pop.on {
-    transform: none;
-    animation: pop-in 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
-  }
-  @keyframes pop-in {
-    0% {
-      transform: scale(0);
-    }
-    60% {
-      transform: scale(1.3);
-    }
-    100% {
-      transform: scale(1);
-    }
-  }
-  .anim:not(.done) figcaption {
-    visibility: hidden;
-  }
-  /* 実がそろうまでは押せない */
-  .anim:not(.done) svg a {
-    pointer-events: none;
-  }
-  /* そろったら、ひと揺れ */
-  .anim.done .pop.on {
-    animation: sway 0.9s ease-in-out;
-  }
-  @keyframes sway {
-    20% {
-      transform: rotate(-14deg);
-    }
-    45% {
-      transform: rotate(10deg);
-    }
-    70% {
-      transform: rotate(-5deg);
-    }
-    100% {
-      transform: rotate(0);
-    }
-  }
-  /* 一気に完成させるとき */
-  .anim.instant *,
-  .anim.instant {
-    transition: none !important;
-  }
-  .anim.instant .pop.on {
-    animation: none;
-  }
-  .skip {
+  .skip3d {
     position: fixed;
     right: 1rem;
     bottom: 1rem;
@@ -828,8 +481,65 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
     cursor: pointer;
     opacity: 0.85;
   }
-  .skip:hover {
+  .skip3d:hover {
     opacity: 1;
+  }
+  .tree3d :global(.lbl3d) {
+    font-size: 12px;
+    color: #2a2118;
+    background: rgba(255, 255, 255, 0.82);
+    padding: 1px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    text-decoration: none;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .tree3d :global(.lbl3d.soon) {
+    color: #8a8070;
+  }
+  .tree3d :global(.lbl3d.branch) {
+    font-size: 13px;
+    font-weight: 700;
+    border: 2px solid #7a5c43;
+    background: #fbf7ef;
+  }
+  .tree3d :global(.lbl3d.branch.linked) {
+    background: #f2b134;
+    border-width: 3px;
+  }
+  .tree3d :global(.lbl3d.trunk) {
+    font-weight: 700;
+    color: #fff;
+    background: #7a5c43;
+  }
+  .tree3d :global(.lbl3d.live) {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .tree3d :global(.lbl3d.live:hover) {
+    text-decoration: underline;
+  }
+  @media (max-width: 600px) {
+    .stage3d {
+      height: 70vh;
+    }
+    .tree3d :global(.lbl3d) {
+      font-size: 10px;
+      padding: 0 5px;
+    }
+    .tree3d :global(.lbl3d.branch) {
+      font-size: 11px;
+    }
+    .hint3d,
+    .help3d {
+      font-size: 0.75rem;
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    .stage3d {
+      background: radial-gradient(ellipse at 50% 35%, #2a3a30 0%, #1f2b24 70%, #18221c 100%);
+    }
   }
   .tree-page {
     --leaf: #e4eedc;
