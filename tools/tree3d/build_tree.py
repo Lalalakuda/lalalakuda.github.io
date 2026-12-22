@@ -276,11 +276,11 @@ key(trunk, 110, scale=(1, 1, 1))
 # ---------------- 枝・葉・木の実をつける場所 ----------------
 tips = []
 for i in range(N_BRANCH):
-    az = i / N_BRANCH * math.tau
-    far = i % 2 == 0
+    # 枝の長さ・高さ・向きをばらけさせて、木の実が重なって見えないようにする
+    az = (i + random.uniform(-0.18, 0.18)) / N_BRANCH * math.tau
     h0 = TRUNK_TOP - 1.4 + (i % 3) * 0.55
-    rad = 4.6 if far else 3.6
-    h1 = (7.6 if far else 8.6) + random.uniform(-0.3, 0.3)
+    rad = (5.0, 6.6, 5.8)[i % 3] + random.uniform(-0.4, 0.4)
+    h1 = (7.4, 8.4, 9.3)[(i * 2) % 3] + random.uniform(-0.3, 0.3)
     d = Vector((math.cos(az), math.sin(az), 0))
     p0 = Vector((0, 0, h0))
     p1 = d * 0.9 + Vector((0, 0, h0 + 1.2))

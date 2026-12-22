@@ -34,7 +34,7 @@ const T_POP = 6.4; // 実がなりはじめる
 const POP_GAP = 0.11;
 
 const BUD_VIEW = { pos: new THREE.Vector3(2.6, 1.8, 4.0), target: new THREE.Vector3(0.3, 0.9, 0) };
-const TREE_VIEW = { pos: new THREE.Vector3(11.5, 9.5, 14.5), target: new THREE.Vector3(0, 6.2, 0) };
+const TREE_VIEW = { pos: new THREE.Vector3(13.6, 10.6, 17.2), target: new THREE.Vector3(0, 6.6, 0) };
 
 const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 
@@ -72,7 +72,7 @@ export function startTree3d(root: HTMLElement) {
   sun.position.set(2.5, 20, 3.5);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
+  Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 40 });
   scene.add(sun);
   // 地面はつくらず、影だけをページの背景に落とす
   const shadowCatcher = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.09 }));
@@ -84,8 +84,8 @@ export function startTree3d(root: HTMLElement) {
   controls.target.copy(BUD_VIEW.target);
   controls.enableDamping = true;
   controls.enablePan = false;
-  controls.minDistance = 8;
-  controls.maxDistance = 34;
+  controls.minDistance = 6;
+  controls.maxDistance = 40;
   controls.minPolarAngle = 0.55;
   controls.maxPolarAngle = 1.5;
   controls.rotateSpeed = 0.7;
@@ -110,7 +110,7 @@ export function startTree3d(root: HTMLElement) {
     // 縦長の画面（スマホ）では、木全体が入るように遠くから見る
     const a = w / h;
     viewScale = a < 1.05 ? Math.min(1.8, 0.98 / a) : 1;
-    controls.maxDistance = 34 * viewScale;
+    controls.maxDistance = 40 * viewScale;
   };
   new ResizeObserver(resize).observe(host);
   resize();
@@ -195,6 +195,8 @@ export function startTree3d(root: HTMLElement) {
     base: THREE.Quaternion;
   }[] = [];
   const otherLabels: CSS2DObject[] = [];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
   const twigMat = new THREE.MeshStandardMaterial({ color: 0x5a3b22, roughness: 0.9, flatShading: true });
   const hitGeo = new THREE.SphereGeometry(0.62, 8, 6);
   const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
@@ -256,13 +258,14 @@ export function startTree3d(root: HTMLElement) {
       const side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize();
       const m = b.fruits.length;
       b.fruits.forEach((f, j) => {
-        // 枝の根元側から先へ順に、左右交互に小枝を出して、その先にぶら下げる
-        const t = 0.25 + 0.75 * ((j + 0.5) / m);
+        // 枝にそって根元側から先へ。左右の位置（列）と高さ（段）は枝ごとにばらして、
+        // 正面から見ても横から見ても、実と名札が重ならないようにする
+        const t = 0.15 + 0.85 * ((j + 0.5) / m);
         const at = path[Math.min(path.length - 1, Math.round(t * (path.length - 1)))].clone();
-        const sgn = j % 2 ? -1 : 1;
-        const hangAt = at.clone()
-          .addScaledVector(side, sgn * (0.95 + (j % 3) * 0.15))
-          .add(new THREE.Vector3(0, -0.12 - (j % 2) * 0.3, 0));
+        const col = (j * 3 + i) % m; // 左右の並び順
+        const x = (col - (m - 1) / 2) * 1.15 + rnd() * 0.2;
+        const drop = 0.2 + (col % 3) * 0.75 + rnd() * 0.15;
+        const hangAt = at.clone().addScaledVector(side, x).add(new THREE.Vector3(0, -drop, 0));
         // 小枝（枝から実の柄まで）
         const len = at.distanceTo(hangAt);
         const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, len, 5), twigMat);
@@ -465,7 +468,7 @@ export function startTree3d(root: HTMLElement) {
       o.element.style.opacity = back ? '0' : '1';
       o.element.classList.toggle('live', stage === 'done' && !back && !!(o.element as HTMLAnchorElement).href);
     };
-    fruits.forEach((f) => fade(f.label, f.popped && (stage === 'done' || f.obj.scale.x > 0.6), 0.45));
+    fruits.forEach((f) => fade(f.label, f.popped && (stage === 'done' || f.obj.scale.x > 0.6), 0.2));
     if (stage === 'done' || (stage === 'play' && now - t0 > T_LABELS)) otherLabels.forEach((l) => fade(l, true));
 
     // 名札どうしが重なったら、手前のものだけ残す（木の実の名札を優先）
@@ -473,17 +476,30 @@ export function startTree3d(root: HTMLElement) {
       const r = renderer.domElement.getBoundingClientRect();
       const boxes: number[][] = [];
       const items = fruits.map((f) => f.label).concat(otherLabels)
-        .filter((o) => o.element.style.opacity === '1')
-        .map((o, n) => ({ o, n, z: tmp.copy(o.position).project(camera).z, x: (tmp.x + 1) * r.width / 2, y: (1 - tmp.y) * r.height / 2 }))
+        .map((o, n) => ({ o, n }))
+        .filter(({ o }) => o.element.style.opacity === '1')
+        .map(({ o, n }) => ({ o, n, z: tmp.copy(o.position).project(camera).z, x: (tmp.x + 1) * r.width / 2, y: (1 - tmp.y) * r.height / 2 }))
         .sort((a, b) => a.n < fruits.length === b.n < fruits.length ? a.z - b.z : a.n < fruits.length ? -1 : 1);
+      // 重なるときは、上下に少しずらして空いている場所をさがす。どこにも入らなければ隠す
+      const shifts = [0, 1, -1, 2, -2];
       for (const it of items) {
         const el = it.o.element;
         const w = (el.offsetWidth || 60) / 2 + 3, h = (el.offsetHeight || 20) / 2 + 2;
-        const bx = [it.x - w, it.y - h, it.x + w, it.y + h];
-        if (boxes.some((q) => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1])) {
+        let placed = false;
+        for (const sh of it.n < fruits.length ? shifts : [0]) {
+          const dy = sh * (h * 2 + 1);
+          const bx = [it.x - w, it.y + dy - h, it.x + w, it.y + dy + h];
+          if (!boxes.some((q) => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1])) {
+            boxes.push(bx);
+            el.style.marginTop = `${dy}px`;
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) {
           el.style.opacity = '0';
           el.classList.remove('live');
-        } else boxes.push(bx);
+        }
       }
     }
 

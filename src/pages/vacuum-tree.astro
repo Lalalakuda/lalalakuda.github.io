@@ -83,7 +83,7 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
     <figure class="tree3d" id="tree3d" data-tree={tree3dData} hidden>
       <div class="stage3d"></div>
       <p class="hint3d">つぼみをタップして、水をあげよう</p>
-      <p class="help3d" hidden>ドラッグで木を回せます。木の実をタップすると記事へ</p>
+      <p class="help3d" hidden>ドラッグで回転・ピンチで拡大。実をタップで記事へ</p>
       <button type="button" class="skip3d">スキップ ▶</button>
     </figure>
 
@@ -434,7 +434,7 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
   .stage3d {
     position: relative;
     width: 100%;
-    height: min(78vh, 680px);
+    height: min(88vh, 820px);
     min-height: 420px;
     overflow: hidden;
     background: transparent; /* ページの背景にそのまま木が生える */
@@ -521,7 +521,7 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
   }
   @media (max-width: 600px) {
     .stage3d {
-      height: 70vh;
+      height: 80vh;
     }
     .tree3d :global(.lbl3d) {
       font-size: 10px;
