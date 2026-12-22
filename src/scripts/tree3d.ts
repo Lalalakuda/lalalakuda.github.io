@@ -187,6 +187,7 @@ export function startTree3d(root: HTMLElement) {
   let trunk: THREE.Object3D | null = null;
   const fruits: {
     obj: THREE.Object3D;
+    twig: THREE.Object3D;
     label: CSS2DObject;
     data: FruitData;
     popAt: number;
@@ -194,6 +195,9 @@ export function startTree3d(root: HTMLElement) {
     base: THREE.Quaternion;
   }[] = [];
   const otherLabels: CSS2DObject[] = [];
+  const twigMat = new THREE.MeshStandardMaterial({ color: 0x5a3b22, roughness: 0.9, flatShading: true });
+  const hitGeo = new THREE.SphereGeometry(0.62, 8, 6);
+  const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
   let swayStart = -1;
   let popCount = 0;
 
@@ -247,13 +251,28 @@ export function startTree3d(root: HTMLElement) {
       const path: THREE.Vector3[] = ((tip.userData.path as number[][]) ?? []).map(([x, y, z]) => new THREE.Vector3(x, z, -y));
       if (!path.length) return;
       const tipPos = tip.getWorldPosition(new THREE.Vector3());
+      const d = tip.userData.dir as number[];
+      const dir = new THREE.Vector3(d[0], 0, -d[1]).normalize();
+      const side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize();
       const m = b.fruits.length;
       b.fruits.forEach((f, j) => {
-        const t = 0.3 + 0.7 * ((j + 0.5) / m);
+        // 枝の根元側から先へ順に、左右交互に小枝を出して、その先にぶら下げる
+        const t = 0.25 + 0.75 * ((j + 0.5) / m);
         const at = path[Math.min(path.length - 1, Math.round(t * (path.length - 1)))].clone();
-        at.y -= 0.06; // 枝の下側にくっつける
+        const sgn = j % 2 ? -1 : 1;
+        const hangAt = at.clone()
+          .addScaledVector(side, sgn * (0.95 + (j % 3) * 0.15))
+          .add(new THREE.Vector3(0, -0.12 - (j % 2) * 0.3, 0));
+        // 小枝（枝から実の柄まで）
+        const len = at.distanceTo(hangAt);
+        const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, len, 5), twigMat);
+        twig.position.copy(at).add(hangAt).multiplyScalar(0.5);
+        twig.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hangAt.clone().sub(at).normalize());
+        twig.castShadow = true;
+        twig.scale.setScalar(0.0001);
+        model.add(twig);
         const hang = new THREE.Group();
-        hang.position.copy(at);
+        hang.position.copy(hangAt);
         hang.rotation.y = j * 1.3 + i;
         model.add(hang);
         const obj = (f.href ? ripeTpl : soonTpl).clone();
@@ -262,9 +281,13 @@ export function startTree3d(root: HTMLElement) {
         obj.rotation.set(0, 0, 0);
         obj.scale.setScalar(0.0001);
         obj.userData.fruit = fruits.length;
+        // タップしやすいように、見えない大きめの当たり判定をつける
+        const hit = new THREE.Mesh(hitGeo, hitMat);
+        hit.position.set(0, -0.75, 0);
+        obj.add(hit);
         hang.add(obj);
-        const label = makeLabel(f.name, f.href ? 'fruit' : 'fruit soon', f.href, at.clone().add(new THREE.Vector3(0, -1.35, 0)));
-        fruits.push({ obj, label, data: f, popAt: T_POP + k * POP_GAP, popped: false, base: obj.quaternion.clone() });
+        const label = makeLabel(f.name, f.href ? 'fruit' : 'fruit soon', f.href, hangAt.clone().add(new THREE.Vector3(0, -1.45, 0)));
+        fruits.push({ obj, twig, label, data: f, popAt: T_POP + k * POP_GAP, popped: false, base: obj.quaternion.clone() });
         k++;
       });
       const bl = makeLabel(b.name, b.field ? 'branch linked' : 'branch', b.field, tipPos.clone().add(new THREE.Vector3(0, 1.75, 0)));
@@ -307,6 +330,7 @@ export function startTree3d(root: HTMLElement) {
     fruits.forEach((f) => {
       f.popped = true;
       f.obj.scale.setScalar(1);
+      f.twig.scale.setScalar(1);
     });
     setLabelsVisible(true);
     skipBtn.hidden = true;
@@ -410,6 +434,7 @@ export function startTree3d(root: HTMLElement) {
         const u = Math.min(1, (t - f.popAt) / 0.35);
         const s = u < 0.6 ? (u / 0.6) * 1.3 : 1.3 - 0.3 * ((u - 0.6) / 0.4);
         f.obj.scale.setScalar(Math.max(0.0001, s));
+        f.twig.scale.setScalar(Math.max(0.0001, Math.min(1, u * 2)));
         f.label.element.style.opacity = u > 0.5 ? '1' : '0';
       });
     }
@@ -442,6 +467,25 @@ export function startTree3d(root: HTMLElement) {
     };
     fruits.forEach((f) => fade(f.label, f.popped && (stage === 'done' || f.obj.scale.x > 0.6), 0.45));
     if (stage === 'done' || (stage === 'play' && now - t0 > T_LABELS)) otherLabels.forEach((l) => fade(l, true));
+
+    // 名札どうしが重なったら、手前のものだけ残す（木の実の名札を優先）
+    if (showAll) {
+      const r = renderer.domElement.getBoundingClientRect();
+      const boxes: number[][] = [];
+      const items = fruits.map((f) => f.label).concat(otherLabels)
+        .filter((o) => o.element.style.opacity === '1')
+        .map((o, n) => ({ o, n, z: tmp.copy(o.position).project(camera).z, x: (tmp.x + 1) * r.width / 2, y: (1 - tmp.y) * r.height / 2 }))
+        .sort((a, b) => a.n < fruits.length === b.n < fruits.length ? a.z - b.z : a.n < fruits.length ? -1 : 1);
+      for (const it of items) {
+        const el = it.o.element;
+        const w = (el.offsetWidth || 60) / 2 + 3, h = (el.offsetHeight || 20) / 2 + 2;
+        const bx = [it.x - w, it.y - h, it.x + w, it.y + h];
+        if (boxes.some((q) => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1])) {
+          el.style.opacity = '0';
+          el.classList.remove('live');
+        } else boxes.push(bx);
+      }
+    }
 
     renderer.render(scene, camera);
     labels.render(scene, camera);
