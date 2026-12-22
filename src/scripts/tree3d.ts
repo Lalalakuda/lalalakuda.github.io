@@ -69,11 +69,16 @@ export function startTree3d(root: HTMLElement) {
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a60, 1.6));
   const sun = new THREE.DirectionalLight(0xfff4e0, 2.2);
-  sun.position.set(8, 16, 10);
+  sun.position.set(2.5, 20, 3.5);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 14, bottom: -4, near: 1, far: 50 });
+  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
   scene.add(sun);
+  // 地面はつくらず、影だけをページの背景に落とす
+  const shadowCatcher = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.09 }));
+  shadowCatcher.rotation.x = -Math.PI / 2;
+  shadowCatcher.receiveShadow = true;
+  scene.add(shadowCatcher);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.copy(BUD_VIEW.target);
@@ -81,7 +86,7 @@ export function startTree3d(root: HTMLElement) {
   controls.enablePan = false;
   controls.minDistance = 8;
   controls.maxDistance = 34;
-  controls.minPolarAngle = 0.35;
+  controls.minPolarAngle = 0.55;
   controls.maxPolarAngle = 1.5;
   controls.rotateSpeed = 0.7;
   controls.autoRotateSpeed = 0.8;
@@ -210,7 +215,7 @@ export function startTree3d(root: HTMLElement) {
     model.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) {
-        m.castShadow = o.name !== 'Ground';
+        m.castShadow = true;
         m.receiveShadow = true;
       }
     });
@@ -230,39 +235,39 @@ export function startTree3d(root: HTMLElement) {
     mixer.setTime(0);
     actions.forEach((a) => (a.paused = true));
 
-    // 木の実を並べる：枝先（Tip0〜11）のまわりに、外向きの扇形に
+    // 木の実を並べる：Blender が書き出した枝の中心線（Tip0〜11 の path）にそって、枝の下にぶら下げる
     const ripeTpl = model.getObjectByName('FruitRipe')!;
     const soonTpl = model.getObjectByName('FruitUnripe')!;
     ripeTpl.visible = soonTpl.visible = false;
-    const up = new THREE.Vector3(0, 1, 0);
     let k = 0;
     data.branches.forEach((b, i) => {
       const tip = model.getObjectByName(`Tip${i}`);
       if (!tip) return;
+      // Blender（Z が上）→ three.js（Y が上）
+      const path: THREE.Vector3[] = ((tip.userData.path as number[][]) ?? []).map(([x, y, z]) => new THREE.Vector3(x, z, -y));
+      if (!path.length) return;
       const tipPos = tip.getWorldPosition(new THREE.Vector3());
-      const dir = new THREE.Vector3(tipPos.x, 0, tipPos.z).normalize();
-      const side = new THREE.Vector3().crossVectors(up, dir).normalize();
       const m = b.fruits.length;
-      const spread = m >= 4 ? 0.62 : 0.78;
       b.fruits.forEach((f, j) => {
-        const th = (j - (m - 1) / 2) * spread;
-        const pos = tipPos
-          .clone()
-          .addScaledVector(side, Math.sin(th) * 1.05)
-          .addScaledVector(up, Math.cos(th) * 0.55 - 0.15)
-          .addScaledVector(dir, 0.25 + Math.abs(Math.sin(th)) * 0.15);
+        const t = 0.3 + 0.7 * ((j + 0.5) / m);
+        const at = path[Math.min(path.length - 1, Math.round(t * (path.length - 1)))].clone();
+        at.y -= 0.06; // 枝の下側にくっつける
+        const hang = new THREE.Group();
+        hang.position.copy(at);
+        hang.rotation.y = j * 1.3 + i;
+        model.add(hang);
         const obj = (f.href ? ripeTpl : soonTpl).clone();
         obj.visible = true;
-        obj.position.copy(pos);
-        obj.rotation.y = Math.atan2(dir.x, dir.z);
+        obj.position.set(0, 0, 0);
+        obj.rotation.set(0, 0, 0);
         obj.scale.setScalar(0.0001);
         obj.userData.fruit = fruits.length;
-        model.add(obj);
-        const label = makeLabel(f.name, f.href ? 'fruit' : 'fruit soon', f.href, pos.clone().addScaledVector(side, Math.sin(th) * 0.45).add(new THREE.Vector3(0, 0.6 + (j % 2) * 0.32, 0)));
+        hang.add(obj);
+        const label = makeLabel(f.name, f.href ? 'fruit' : 'fruit soon', f.href, at.clone().add(new THREE.Vector3(0, -1.35, 0)));
         fruits.push({ obj, label, data: f, popAt: T_POP + k * POP_GAP, popped: false, base: obj.quaternion.clone() });
         k++;
       });
-      const bl = makeLabel(b.name, b.field ? 'branch linked' : 'branch', b.field, tipPos.clone().addScaledVector(dir, 0.1).add(new THREE.Vector3(0, -1.05, 0)));
+      const bl = makeLabel(b.name, b.field ? 'branch linked' : 'branch', b.field, tipPos.clone().add(new THREE.Vector3(0, 1.75, 0)));
       otherLabels.push(bl);
     });
     otherLabels.push(makeLabel('幹：圧力の世界 →', 'trunk', data.pressure, new THREE.Vector3(0, 2.6, 0)));

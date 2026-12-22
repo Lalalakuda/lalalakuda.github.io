@@ -436,9 +436,8 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
     width: 100%;
     height: min(78vh, 680px);
     min-height: 420px;
-    border-radius: 18px;
     overflow: hidden;
-    background: radial-gradient(ellipse at 50% 35%, #f6f9f2 0%, #e4eedc 70%, #d6e6cc 100%);
+    background: transparent; /* ページの背景にそのまま木が生える */
     touch-action: none;
   }
   .hint3d,
@@ -534,11 +533,6 @@ const written = branches.reduce((s, b) => s + b.fruits.filter((f) => f.article).
     .hint3d,
     .help3d {
       font-size: 0.75rem;
-    }
-  }
-  @media (prefers-color-scheme: dark) {
-    .stage3d {
-      background: radial-gradient(ellipse at 50% 35%, #2a3a30 0%, #1f2b24 70%, #18221c 100%);
     }
   }
   .tree-page {

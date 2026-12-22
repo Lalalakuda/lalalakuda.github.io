@@ -102,21 +102,37 @@ def set_origin(obj, point):
     bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
 
 
+def smooth_path(pts, per=8):
+    """点の列を、なめらかに通る細かい点の列にする（Catmull-Rom）"""
+    P = [Vector(p) for p in pts]
+    P = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]
+    out = []
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        for k in range(per):
+            t = k / per
+            t2, t3 = t * t, t * t * t
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+    out.append(P[-2])
+    return out
+
+
+LAST_PATH = []  # 直前につくった管の中心線
+
+
 def tube(name, pts, r0, r1, material, res=6):
     """点の列に沿って、根元 r0 から先 r1 へ細くなる管をつくる"""
+    path = smooth_path(pts)
     cu = bpy.data.curves.new(name, 'CURVE')
     cu.dimensions = '3D'
-    cu.resolution_u = 6
     cu.bevel_depth = 1.0
     cu.bevel_resolution = 1
     cu.use_fill_caps = True
-    sp = cu.splines.new('BEZIER')
-    sp.bezier_points.add(len(pts) - 1)
-    for i, p in enumerate(pts):
-        bp = sp.bezier_points[i]
-        bp.co = p
-        bp.handle_left_type = bp.handle_right_type = 'AUTO'
-        bp.radius = r0 + (r1 - r0) * i / (len(pts) - 1)
+    sp = cu.splines.new('POLY')
+    sp.points.add(len(path) - 1)
+    for i, p in enumerate(path):
+        sp.points[i].co = (p.x, p.y, p.z, 1)
+        sp.points[i].radius = r0 + (r1 - r0) * i / (len(path) - 1)
     ob = bpy.data.objects.new(name, cu)
     scene.collection.objects.link(ob)
     bpy.context.view_layer.objects.active = ob
@@ -125,13 +141,11 @@ def tube(name, pts, r0, r1, material, res=6):
     ob = bpy.context.active_object
     ob.data.materials.append(material)
     bpy.ops.object.shade_flat()
+    LAST_PATH[:] = path
     return ob
 
 
-# ---------------- 地面 ----------------
-bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=8, depth=0.4, location=(0, 0, -0.2))
-ground = finish(bpy.context.active_object, M['grass'])
-ground.name = 'Ground'
+# ---------------- 地面（ページの背景にそのまま生えるように、地面の円盤はつくらない） ----------------
 bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.75, depth=0.12, location=(0, 0, 0.02))
 soil = finish(bpy.context.active_object, M['soil'])
 soil.name = 'Soil'
@@ -272,7 +286,8 @@ for i in range(N_BRANCH):
     p1 = d * 0.9 + Vector((0, 0, h0 + 1.2))
     p2 = d * (rad * 0.6) + Vector((0, 0, h1 - 0.6))
     p3 = d * rad + Vector((0, 0, h1))
-    br = tube(f'Branch{i}', [tuple(p0), tuple(p1), tuple(p2), tuple(p3)], 0.24, 0.09, M['bark'])
+    br = tube(f'Branch{i}', [tuple(p0), tuple(p1), tuple(p2), tuple(p3)], 0.24, 0.1, M['bark'])
+    path = list(LAST_PATH)
     set_origin(br, tuple(p0))
     start = 96 + (i % 4) * 4
     key(br, 0, scale=0.001)
@@ -280,11 +295,14 @@ for i in range(N_BRANCH):
     key(br, start + 26, scale=1)
 
     # 枝先の葉のかたまり（木の実より少し内側）
-    clump_c = p3 - d * 0.45 + Vector((0, 0, 0.05))
+    # 葉は枝の上側にのせて、木の実は枝の下にぶら下がるようにする
+    clump_c = p3 - d * 0.5 + Vector((0, 0, 0.75))
+    mid = path[len(path) * 2 // 3]
     leaves = []
-    for k in range(3):
-        off = Vector((random.uniform(-0.4, 0.4), random.uniform(-0.4, 0.4), random.uniform(-0.2, 0.3)))
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=random.uniform(0.55, 0.75), location=tuple(clump_c + off))
+    for k in range(4):
+        base = clump_c if k < 3 else mid + Vector((0, 0, 0.7))
+        off = Vector((random.uniform(-0.35, 0.35), random.uniform(-0.35, 0.35), random.uniform(-0.1, 0.25)))
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=random.uniform(0.5, 0.68), location=tuple(base + off))
         leaves.append(finish(bpy.context.active_object, M['leaf'] if k % 2 == 0 else M['leaf2']))
     bpy.ops.object.select_all(action='DESELECT')
     for lf in leaves:
@@ -302,8 +320,11 @@ for i in range(N_BRANCH):
 
     # 木の実を並べる基準点（ページ側で使う）。外向きの向きも一緒に入れる
     e = bpy.data.objects.new(f'Tip{i}', None)
-    e.location = tuple(p3 + d * 0.75 + Vector((0, 0, 0.2)))
+    e.location = tuple(p3)
     e['dir'] = [d.x, d.y, 0.0]
+    # 木の実をぶら下げる場所：枝の後ろ半分の中心線（Blender の座標、Z が上）
+    half = path[len(path) // 3:]
+    e['path'] = [[round(v.x, 3), round(v.y, 3), round(v.z, 3)] for v in half]
     scene.collection.objects.link(e)
     tips.append(e)
 
@@ -334,10 +355,10 @@ def fruit(name, material, ripe):
     parts = []
     bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=10, radius=0.34, location=(0, 0, 0))
     parts.append(finish(bpy.context.active_object, material, True))
-    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.03, depth=0.22, location=(0, 0, 0.4))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.035, depth=0.5, location=(0, 0, 0.55))
     parts.append(finish(bpy.context.active_object, M['bark']))
     if ripe:
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=5, radius=0.13, location=(0.12, 0, 0.44))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=5, radius=0.13, location=(0.13, 0, 0.5))
         lf = bpy.context.active_object
         lf.scale = (1.2, 0.5, 0.18)
         parts.append(finish(lf, M['stem'], True))
@@ -348,7 +369,7 @@ def fruit(name, material, ripe):
     bpy.ops.object.join()
     ob = bpy.context.active_object
     ob.name = name
-    set_origin(ob, (0, 0, 0))
+    set_origin(ob, (0, 0, 0.75))  # 原点は柄の先（枝にくっつく所）
     ob.location = (0, 0, -50)  # 見えない場所に置いておく
     return ob
 
