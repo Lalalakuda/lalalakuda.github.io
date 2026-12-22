@@ -21,6 +21,7 @@ export const GET: APIRoute = async ({ site }) => {
     { path: '/vacuum-tree/pressure/' },
     ...fields.map((f) => ({ path: `/vacuum-tree/${f.slug}/` })),
     { path: '/games/' },
+    { path: '/games/wafer-factory-3d/' },
     { path: '/games/wafer-factory/' },
     { path: '/games/heat-lab/' },
     { path: '/videos/' },
