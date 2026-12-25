@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" font-family="'Hiragino Maru Gothic ProN','Rounded Mplus 1c','Noto Sans JP',sans-serif">
+  <rect width="800" height="500" fill="#f4efe6"/>
+  <text x="400" y="52" font-size="30" font-weight="bold" fill="#4a3b2a" text-anchor="middle">バイト ティア表（基準：楽さ）</text>
+  <!-- rows -->
+  <g font-size="34" font-weight="bold" fill="#fff" text-anchor="middle">
+    <rect x="60" y="80" width="90" height="74" fill="#e2574c"/><text x="105" y="130">S</text>
+    <rect x="60" y="160" width="90" height="74" fill="#f0913a"/><text x="105" y="210">A</text>
+    <rect x="60" y="240" width="90" height="74" fill="#f2c23a"/><text x="105" y="290">B</text>
+    <rect x="60" y="320" width="90" height="74" fill="#7bbf5a"/><text x="105" y="370">C</text>
+    <rect x="60" y="400" width="90" height="74" fill="#5a8fd1"/><text x="105" y="450">D</text>
+  </g>
+  <g fill="#fffaf2" stroke="#d9cdb8" stroke-width="2">
+    <rect x="150" y="80" width="590" height="74"/><rect x="150" y="160" width="590" height="74"/>
+    <rect x="150" y="240" width="590" height="74"/><rect x="150" y="320" width="590" height="74"/>
+    <rect x="150" y="400" width="590" height="74"/>
+  </g>
+  <!-- S: gas pump -->
+  <g transform="translate(175,88)">
+    <rect x="0" y="6" width="38" height="54" rx="4" fill="#e2574c"/><rect x="6" y="14" width="26" height="16" fill="#fff"/>
+    <rect x="-4" y="58" width="46" height="6" fill="#8a7a66"/>
+    <path d="M38 22 h8 v22 q0 6 6 6" fill="none" stroke="#555" stroke-width="4"/>
+  </g>
+  <text x="232" y="128" font-size="18" fill="#4a3b2a">ガソスタ</text>
+  <!-- S: flyers -->
+  <g transform="translate(330,92)">
+    <rect x="0" y="6" width="34" height="46" fill="#fff" stroke="#999" stroke-width="2" transform="rotate(-10 17 29)"/>
+    <rect x="10" y="4" width="34" height="46" fill="#fff6d6" stroke="#999" stroke-width="2"/>
+    <line x1="16" y1="16" x2="38" y2="16" stroke="#c9a66b" stroke-width="3"/><line x1="16" y1="26" x2="38" y2="26" stroke="#ccc" stroke-width="3"/><line x1="16" y1="34" x2="34" y2="34" stroke="#ccc" stroke-width="3"/>
+  </g>
+  <text x="385" y="128" font-size="18" fill="#4a3b2a">ポスティング</text>
+  <text x="560" y="128" font-size="22" fill="#e2574c">楽園レベル！</text>
+  <!-- A -->
+  <g transform="translate(180,170)">
+    <path d="M0 50 q10 -50 40 -50 q30 0 40 50 z" fill="#f7a8c1"/><path d="M10 50 q10 -36 30 -36 q20 0 30 36" fill="#fbd3e0"/>
+  </g>
+  <text x="275" y="207" font-size="18" fill="#4a3b2a">キッズコーナー・会話録音・調査レポート…</text>
+  <!-- B -->
+  <g transform="translate(180,250)">
+    <rect x="0" y="6" width="34" height="50" rx="5" fill="#3a3a3a"/><rect x="4" y="12" width="26" height="36" fill="#9fd3f0"/>
+    <path d="M44 16 q16 0 16 14 q0 14 -16 14" fill="none" stroke="#3a3a3a" stroke-width="4"/>
+  </g>
+  <text x="275" y="287" font-size="18" fill="#4a3b2a">コールセンター・試食販売・設営…</text>
+  <!-- C -->
+  <g transform="translate(180,332)">
+    <path d="M0 22 h60 q0 28 -30 28 q-30 0 -30 -28 z" fill="#b5651d"/><ellipse cx="30" cy="22" rx="30" ry="8" fill="#fff"/>
+  </g>
+  <text x="275" y="367" font-size="18" fill="#4a3b2a">フェス屋台・牛タン屋・雨の誘導…</text>
+  <!-- D: potato salad -->
+  <g transform="translate(180,410)">
+    <rect x="0" y="10" width="60" height="44" rx="4" fill="#2b2b2b"/><rect x="4" y="14" width="52" height="36" fill="#c0392b"/>
+    <ellipse cx="30" cy="30" rx="16" ry="10" fill="#f6e7a6"/><circle cx="25" cy="28" r="2" fill="#e07b39"/><circle cx="34" cy="32" r="2" fill="#7bbf5a"/>
+  </g>
+  <text x="275" y="447" font-size="18" fill="#4a3b2a">おせち工場・足場</text>
+  <text x="530" y="447" font-size="20" fill="#5a8fd1">ひたすらポテサラ…</text>
+</svg>

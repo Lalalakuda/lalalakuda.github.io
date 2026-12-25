@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" font-family="'Hiragino Maru Gothic ProN','Rounded Mplus 1c','Noto Sans JP',sans-serif">
+  <rect width="800" height="500" fill="#dff1fb"/>
+  <circle cx="700" cy="80" r="40" fill="#ffd966"/>
+  <rect x="0" y="380" width="800" height="120" fill="#a8d88a"/>
+  <!-- balloon slide -->
+  <g>
+    <path d="M60 380 L60 170 q0 -40 40 -40 h120 q40 0 40 40 L260 380z" fill="#f2c23a"/>
+    <path d="M90 380 L90 190 q0 -30 30 -30 h80 q30 0 30 30 L230 380z" fill="#e2574c"/>
+    <path d="M230 230 Q360 260 420 380 L340 380 Q300 300 230 290z" fill="#5a8fd1"/>
+    <circle cx="100" cy="150" r="16" fill="#7bbf5a"/><circle cx="220" cy="150" r="16" fill="#7bbf5a"/>
+    <!-- kid sliding -->
+    <circle cx="330" cy="292" r="16" fill="#f6d2b0"/><rect x="318" y="306" width="26" height="24" rx="8" fill="#f0913a" transform="rotate(30 331 318)"/>
+    <path d="M318 284 q12 -14 26 0" fill="#3a2a1e"/>
+    <path d="M300 300 l-14 -18 M356 298 l14 -16" stroke="#f6d2b0" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <!-- ball pool -->
+  <rect x="440" y="320" width="150" height="70" rx="10" fill="#fff" stroke="#9aa7b6" stroke-width="3"/>
+  <g>
+    <circle cx="465" cy="330" r="12" fill="#e2574c"/><circle cx="492" cy="326" r="12" fill="#5a8fd1"/><circle cx="519" cy="330" r="12" fill="#f2c23a"/>
+    <circle cx="546" cy="326" r="12" fill="#7bbf5a"/><circle cx="570" cy="330" r="12" fill="#f7a8c1"/>
+  </g>
+  <!-- staff with phone -->
+  <g transform="translate(640,230)">
+    <rect x="-28" y="60" width="56" height="90" rx="16" fill="#4b6a8f"/>
+    <text x="0" y="110" font-size="14" fill="#fff" text-anchor="middle">STAFF</text>
+    <circle cx="0" cy="34" r="30" fill="#f6d2b0"/>
+    <path d="M-30 30 q30 -40 60 0 q-4 -32 -30 -34 q-26 2 -30 34z" fill="#3a2a1e"/>
+    <circle cx="-10" cy="36" r="3.5" fill="#333"/><circle cx="10" cy="36" r="3.5" fill="#333"/>
+    <path d="M-8 48 q8 7 16 0" fill="none" stroke="#a0522d" stroke-width="3"/>
+    <rect x="-18" y="150" width="14" height="40" fill="#33393f"/><rect x="4" y="150" width="14" height="40" fill="#33393f"/>
+    <rect x="30" y="80" width="18" height="30" rx="3" fill="#333"/><rect x="33" y="84" width="12" height="20" fill="#9fd3f0"/>
+  </g>
+  <text x="400" y="460" font-size="24" fill="#2f5d2a" text-anchor="middle" font-weight="bold">子ども相手のバイトは気が楽！</text>
+</svg>
