@@ -22,7 +22,7 @@ export const branches: Branch[] = [
   { name: '半導体', fruits: [{ name: 'ウェハ', article: '2026-12-22-wafer' }, { name: '単結晶引き上げ', article: '2026-12-22-cz-crystal' }, { name: 'エピタキシャル成長', article: '2026-12-22-epitaxy' }, { name: 'プラズマ', article: '2026-12-02-plasma' }, { name: 'スパッタ成膜', article: '2026-12-22-sputtering' }] },
   { name: '新素材', fruits: [{ name: 'DLC', article: '2026-12-02-dlc' }, { name: 'カーボンナノチューブ', article: '2026-12-08-cnt' }, { name: 'グラフェン', article: '2026-12-02-graphene' }] },
   { name: '電子材料', fruits: [{ name: 'パソコン', article: '2026-12-08-pc' }, { name: 'ディスプレイ', article: '2026-12-08-display' }] },
-  { name: '金属', fruits: [{ name: '加工技術', article: '' }, { name: '真空熱処理', article: '' }] },
+  { name: '金属', fruits: [{ name: '加工技術', article: '2026-12-29-metal-processing' }, { name: '真空熱処理', article: '2026-12-29-vacuum-heat-treatment' }] },
   { name: 'セラミックス', fruits: [{ name: '真空焼結', article: '2026-12-27-vacuum-sintering' }, { name: '石英るつぼ', article: '2026-12-27-quartz-crucible' }] },
   { name: '食品', fruits: [{ name: 'フリーズドライ', article: '' }, { name: '真空包装', article: '' }] },
   { name: 'バイオ', fruits: [{ name: '電子顕微鏡', article: '2026-12-15-electron-microscope' }] },
